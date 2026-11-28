@@ -1,0 +1,252 @@
+﻿@*
+    หน้าแรกสำหรับคนที่ยังไม่ล็อกอิน
+    เลือกดูบุฟเฟต์ หรือไปสแกนรหัสโต๊ะเพื่อสั่งอาหาร
+*@
+@{
+    ViewData["Title"] = "หน้าแรก";
+    List<Buffet> buffets = ViewBag.Buffets;
+    List<Food> foods = ViewBag.Foods;
+    List<Promo> promos = ViewBag.Promos;
+    List<BuffetText> perks = ViewBag.Perks;
+}
+
+<div class="home max-w-7xl mx-auto px-4 pb-16">
+    <header class="site-header">
+        <a href="/" class="site-header__brand">
+            <span class="site-mark" aria-hidden="true">S</span>
+            <span class="min-w-0">
+                <span class="site-header__kicker">SUSHI PREMIUM</span>
+                <span class="site-header__name">Yakiniku &amp; Craft Buffet</span>
+            </span>
+        </a>
+        <div class="site-header__account">
+            <partial name="_PublicAccount" />
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero__copy">
+            <p class="hero__meta">เอกมัย · Walk-in · 120 นาที</p>
+            @* คนยังไม่ล็อกอินเลื่อนไปดูแพ็กเกจ คนล็อกอินแล้วไปสแกนโต๊ะ *@
+            <h1 class="hero__title">Japanese Yakiniku<br /><em>&amp; Craft Buffet</em></h1>
+            <p class="hero__lead">เปิดโต๊ะวอล์กอิน คิดเวลา 120 นาที งดรับออเดอร์เมื่อเหลือ 20 นาทีสุดท้าย</p>
+            <div class="hero__actions">
+                @{
+                    bool loggedIn = false;
+                    if (User.Identity != null && User.Identity.IsAuthenticated == true)
+                    {
+                        loggedIn = true;
+                    }
+                }
+                @if (loggedIn == false)
+                {
+                    <a href="#buffet" class="btn">ดูแพ็กเกจ</a>
+                }
+                else
+                {
+                    <a href="/Customer/Scan" class="btn">สแกนสั่งอาหาร</a>
+                }
+            </div>
+            <div class="hero__facts">
+                <span>5 ระดับบุฟเฟต์</span>
+                <span>สั่งที่โต๊ะด้วย QR</span>
+                <span>ลิมิต 120 นาที</span>
+            </div>
+        </div>
+        <div class="hero__photo">
+            <img src="https://images.unsplash.com/photo-1588168333986-5078d3ae3976?auto=format&fit=crop&w=1800&q=80" alt="วากิว" />
+            <div class="hero__shade"></div>
+        </div>
+    </section>
+
+    @{
+        int promoOn = 0;
+        foreach (Promo countItem in promos)
+        {
+            if (countItem.Active == true)
+            {
+                promoOn = promoOn + 1;
+            }
+        }
+    }
+    @if (promoOn > 0)
+    {
+        <section id="promo" class="promo-bar" aria-label="โปรโมชั่น">
+            <p class="promo-bar__label">โปรโมชั่น</p>
+            <p class="promo-bar__line">
+                @{
+                    int shown = 0;
+                }
+                @foreach (Promo item in promos)
+                {
+                    if (item.Active == true)
+                    {
+                        if (shown > 0)
+                        {
+                            <span class="promo-bar__dot">·</span>
+                        }
+                        shown = shown + 1;
+                        <span>@item.TitleTh</span>
+                    }
+                }
+            </p>
+        </section>
+    }
+
+    <section id="buffet" class="sect">
+        <div class="sect__head">
+            <div>
+                <p class="sect__kicker">Buffet</p>
+                <h2 class="sect__title">เลือกแพ็กเกจบุฟเฟต์</h2>
+            </div>
+            <p class="sect__note">เด็กไม่เกิน 12 ปี คิดครึ่งราคาของแพ็กเกจผู้ใหญ่</p>
+        </div>
+        @if (buffets.Count == 0)
+        {
+            <p class="mt-6 text-sm text-pearl/50">ยังไม่มีแพ็กเกจ</p>
+        }
+        else
+        {
+            <div class="tier-grid">
+                @foreach (Buffet item in buffets)
+                {
+                    int childPrice = item.Price / 2;
+                    bool emperor = false;
+                    if (item.Price == 3588)
+                    {
+                        emperor = true;
+                    }
+                    string tierClass = "tier";
+                    if (emperor)
+                    {
+                        tierClass = "tier tier--top";
+                    }
+                    <article class="@tierClass">
+                        @if (emperor)
+                        {
+                            <p class="tier__flag">สูงสุด · แถมขาปูทาราบะ</p>
+                        }
+                        <p class="tier__code">@item.Code</p>
+                        <p class="tier__price">@item.Price.ToString("N0") <span>บาท</span></p>
+                        <p class="tier__name">@item.NameTh</p>
+                        <p class="tier__line">@item.HeadlineTh</p>
+                        <p class="tier__child">เด็ก @childPrice.ToString("N0") บาท</p>
+                        <ul class="tier__perks">
+                            @foreach (BuffetText perk in perks)
+                            {
+                                if (perk.TierPrice == item.Price)
+                                {
+                                    <li>@perk.PerkTh</li>
+                                }
+                            }
+                        </ul>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section id="menu" class="sect">
+        <div class="sect__head">
+            <div>
+                <p class="sect__kicker">A La Carte</p>
+                <h2 class="sect__title">เมนูอาลาคาร์ต</h2>
+            </div>
+            <p class="sect__note">ราคาต่อจานเมื่อนั่งแบบอาลาคาร์ต</p>
+        </div>
+        @if (foods.Count == 0)
+        {
+            <p class="mt-6 text-sm text-pearl/50">ยังไม่มีเมนู</p>
+        }
+        else
+        {
+            string[] categories = new string[] { "ซูชิ", "ซาชิมิ", "ยากินิกุ", "ซีฟู้ด", "ของหวาน", "เครื่องดื่ม" };
+            foreach (string category in categories)
+            {
+                bool hasCategory = false;
+                foreach (Food item in foods)
+                {
+                    if (item.IsStop == false && item.Category == category)
+                    {
+                        hasCategory = true;
+                    }
+                }
+                if (hasCategory)
+                {
+                    <div class="menu-group">
+                        @{
+                            int categoryCount = 0;
+                            foreach (Food countItem in foods)
+                            {
+                                if (countItem.IsStop == false && countItem.Category == category)
+                                {
+                                    categoryCount = categoryCount + 1;
+                                }
+                            }
+                        }
+                        <div class="menu-group__head">
+                            <h3 class="menu-group__title">@category</h3>
+                            <p class="menu-group__count">@categoryCount รายการ</p>
+                        </div>
+                        @{
+                            int shown = 0;
+                            bool gridOpen = false;
+                        }
+                        @foreach (Food item in foods)
+                        {
+                            if (item.IsStop == false && item.Category == category)
+                            {
+                                shown = shown + 1;
+                                string priceText = item.SinglePrice.ToString("N0") + " บาท";
+                                if (item.IsEmpty == true)
+                                {
+                                    priceText = "หมด";
+                                }
+                                if (shown == 1)
+                                {
+                                    <article class="dish-feature">
+                                        @if (item.ImageUrl != "")
+                                        {
+                                            <img src="@item.ImageUrl" alt="@item.NameTh" />
+                                        }
+                                        <div class="dish-feature__copy">
+                                            <p class="dish-feature__name">@item.NameTh</p>
+                                            <p class="dish-feature__price">@priceText</p>
+                                            <p class="dish-feature__en">@item.NameEn</p>
+                                        </div>
+                                    </article>
+                                }
+                                else
+                                {
+                                    if (gridOpen == false)
+                                    {
+                                        @:<div class="dish-grid">
+                                        gridOpen = true;
+                                    }
+                                    <article class="dish">
+                                        @if (item.ImageUrl != "")
+                                        {
+                                            <img class="dish__img" src="@item.ImageUrl" alt="@item.NameTh" />
+                                        }
+                                        <div class="dish__body">
+                                            <div class="dish__top">
+                                                <p class="dish__name">@item.NameTh</p>
+                                                <p class="dish__price">@priceText</p>
+                                            </div>
+                                            <p class="dish__en">@item.NameEn</p>
+                                        </div>
+                                    </article>
+                                }
+                            }
+                        }
+                        @if (gridOpen == true)
+                        {
+                            @:</div>
+                        }
+                    </div>
+                }
+            }
+        }
+    </section>
+
+</div>

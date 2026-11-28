@@ -1,0 +1,40 @@
+@* เมนูผู้จัดการ มีภาพรวม บิล โต๊ะ พนักงาน และรายงาน *@
+@{
+    string here = "";
+    if (ViewBag.Here != null)
+    {
+        here = ViewBag.Here.ToString();
+    }
+    string dashOn = "";
+    string billOn = "";
+    string tableOn = "";
+    string staffOn = "";
+    string reportOn = "";
+    if (here == "dash")
+    {
+        dashOn = " is-on";
+    }
+    else if (here == "bills")
+    {
+        billOn = " is-on";
+    }
+    else if (here == "tables")
+    {
+        tableOn = " is-on";
+    }
+    else if (here == "staff")
+    {
+        staffOn = " is-on";
+    }
+    else if (here == "report")
+    {
+        reportOn = " is-on";
+    }
+}
+<nav class="mgr-nav" aria-label="เมนูผู้จัดการ">
+    <a class="acct-chip@(dashOn)" href="/Manager/Dashboard">ภาพรวม</a>
+    <a class="acct-chip@(billOn)" href="/Manager/Bills">บิล</a>
+    <a class="acct-chip@(tableOn)" href="/Manager/Tables">โต๊ะ</a>
+    <a class="acct-chip@(staffOn)" href="/Manager/Staff">พนักงาน</a>
+    <a class="acct-chip@(reportOn)" href="/Manager/Report">รายงาน</a>
+</nav>

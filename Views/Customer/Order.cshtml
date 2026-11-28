@@ -1,0 +1,239 @@
+@* เมนูสั่งรายจาน ราคาคิดตามจานที่กด ยังไม่ส่งครัวจนกว่าจะยืนยัน *@
+@model List<Food>
+@{
+    ViewData["Title"] = "สั่งอาหาร";
+    List<OpenTable> opens = ViewBag.Opens;
+    List<OrderFood> orders = ViewBag.Orders;
+    string code = ViewBag.Code;
+    OpenTable current = ViewBag.Current;
+    bool phone = false;
+    if (code != null && code != "")
+    {
+        phone = true;
+    }
+    string[] categories = new string[] { "ซูชิ", "ซาชิมิ", "ยากินิกุ", "ซีฟู้ด", "ของหวาน", "เครื่องดื่ม" };
+}
+
+@if (phone == true)
+{
+    <div class="phone-stage">
+        <div class="phone">
+            <div class="phone__top">
+                <a href="/Customer/Scan">กลับ</a>
+                <div class="phone__end">
+                    @if (current != null && current.Id != Guid.Empty)
+                    {
+                        <a class="phone__icon" href="/Customer/History?code=@current.QrCode" aria-label="ประวัติ">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                                <path d="M4 4.5V9h4.5" />
+                                <path d="M12 8v4.2l2.6 1.6" />
+                            </svg>
+                        </a>
+                        <span class="phone__chip">โต๊ะ @current.TableId</span>
+                    }
+                    else
+                    {
+                        <span class="phone__chip">สั่งอาหาร</span>
+                    }
+                </div>
+            </div>
+
+            @if (ViewBag.Error is string error && error != "")
+            {
+                <p class="phone__error">@error</p>
+            }
+
+            @if (current == null || current.Id == Guid.Empty)
+            {
+                <div class="phone__pad">
+                    <p class="phone__lead">เปิดเมนูจากคิวอาร์ของโต๊ะที่นั่งอยู่</p>
+                    <a class="btn btn--fill" href="/Customer/Scan">ไปหน้าสแกน</a>
+                </div>
+            }
+            else
+            {
+                List<CartLine> picks = ViewBag.Picks;
+                if (picks == null)
+                {
+                    picks = new List<CartLine>();
+                }
+                <div class="phone__pad">
+                    <p class="phone__kicker">เมนูโต๊ะ @current.TableId</p>
+                    <h1>สั่งอาหาร</h1>
+                    <partial name="_TableAsk" />
+                    @foreach (string category in categories)
+                    {
+                        bool hasCategory = false;
+                        foreach (Food food in Model)
+                        {
+                            if (food.IsStop == false && food.Category == category)
+                            {
+                                hasCategory = true;
+                            }
+                        }
+                        if (hasCategory)
+                        {
+                            <h2 class="phone__cat">@category</h2>
+                            @foreach (Food food in Model)
+                            {
+                                if (food.IsStop == false && food.Category == category)
+                                {
+                                    int pendingQty = 0;
+                                    foreach (CartLine pick in picks)
+                                    {
+                                        if (pick.FoodId == food.Id)
+                                        {
+                                            pendingQty = pick.Quantity;
+                                        }
+                                    }
+                                    <article class="phone-dish" id="food-@food.Id">
+                                        @if (food.ImageUrl != "")
+                                        {
+                                            <img src="@food.ImageUrl" alt="@food.NameTh" />
+                                        }
+                                        <div class="phone-dish__body">
+                                            <p class="dish__name">@food.NameTh</p>
+                                            @if (food.IsEmpty == true)
+                                            {
+                                                <p class="dish__price">หมด</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="dish__price">@food.SinglePrice.ToString("N0") บาท</p>
+                                            }
+                                        </div>
+                                        <form method="post" action="/Customer/Order/Tap" class="phone-dish__order">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="code" value="@current.QrCode" />
+                                            <input type="hidden" name="foodId" value="@food.Id" />
+                                            <div class="stepper">
+                                                @if (pendingQty < 1)
+                                                {
+                                                    <button type="button" class="stepper__btn" disabled aria-label="ลดจำนวน">−</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="submit" class="stepper__btn" name="step" value="-1" aria-label="ลดจำนวน">−</button>
+                                                }
+                                                <span class="stepper__num">@pendingQty</span>
+                                                @if (food.IsEmpty == true)
+                                                {
+                                                    <button type="button" class="stepper__btn" disabled aria-label="หมด">+</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="submit" class="stepper__btn" name="step" value="1" aria-label="เพิ่มจำนวน">+</button>
+                                                }
+                                            </div>
+                                        </form>
+                                    </article>
+                                }
+                            }
+                        }
+                    }
+
+                </div>
+                <div class="phone__bill">
+                    @if (ViewBag.Added is string addedNote && addedNote != "")
+                    {
+                        <p class="phone__sum">@addedNote</p>
+                    }
+                    else if (picks.Count == 0)
+                    {
+                        <p class="phone__sum">ยังไม่ได้เลือก กด + ที่เมนู</p>
+                    }
+                    else
+                    {
+                        <p class="phone__sum">
+                            @{
+                                bool firstPick = true;
+                            }
+                            @foreach (CartLine pick in picks)
+                            {
+                                if (firstPick == false)
+                                {
+                                    <span> · </span>
+                                }
+                                firstPick = false;
+                                <span>@pick.NameTh @pick.Quantity</span>
+                            }
+                        </p>
+                        <a class="btn btn--fill" href="/Customer/Confirm?code=@current.QrCode">ยืนยัน</a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="max-w-5xl mx-auto px-4 py-16">
+        <a href="/Customer/Scan" class="link-quiet inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase">จำลองสแกนมือถือ</a>
+        <header class="admin-head mt-6">
+            <p>ลูกค้า</p>
+            <h1>สั่งอาหาร</h1>
+        </header>
+
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="mt-4 text-sm text-crimson">@error</p>
+        }
+
+        @if (opens.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีโต๊ะเปิด ให้พนักงานเปิดโต๊ะก่อน จึงจะสั่งได้</p>
+        }
+        else
+        {
+            <form method="post" action="/Customer/Order" class="member-panel member-edit">
+                @Html.AntiForgeryToken()
+                <label>โต๊ะ
+                    <select name="openId" class="field-line">
+                        @foreach (OpenTable open in opens)
+                        {
+                            <option value="@open.Id">โต๊ะ @open.TableId · @open.SitType</option>
+                        }
+                    </select>
+                </label>
+                <label>อาหาร
+                    <select name="foodId" class="field-line">
+                        @foreach (Food food in Model)
+                        {
+                            if (food.IsStop == false && food.IsEmpty == false)
+                            {
+                                <option value="@food.Id">@food.NameTh · @food.SinglePrice.ToString("N0") บาท</option>
+                            }
+                        }
+                    </select>
+                </label>
+                <label>จำนวน
+                    <input name="quantity" type="number" value="1" min="1" class="field-line" />
+                </label>
+                <button type="submit" class="btn btn--fill">สั่ง</button>
+            </form>
+
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รายการที่สั่งแล้ว</th>
+                            <th>จำนวน</th>
+                            <th>สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (OrderFood line in orders)
+                        {
+                            <tr>
+                                <td class="member-name">@line.NameTh</td>
+                                <td>@line.Quantity</td>
+                                <td class="member-muted">@line.FoodStatus</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

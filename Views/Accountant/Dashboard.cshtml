@@ -1,0 +1,394 @@
+@*
+    หน้านี้ของบัญชีอย่างเดียว
+    ข้อมูลมาจาก AccountantController.Dashboard ที่ส่งก้อน AccountBooks มา
+    บนหน้ามีแต่ตัวกรองวันที่ การ์ดสรุป ตาราง และปุ่มดาวน์โหลด
+    ไม่มีฟอร์มแก้ยอด ปิดบิล หรือยกเลิกบิล
+*@
+@model AccountBooks
+@using SUSHI_Premium_Yakiniku.Controllers
+@{
+    string Iso(DateTime day)
+    {
+        string monthText = day.Month.ToString();
+        if (monthText.Length == 1)
+        {
+            monthText = "0" + monthText;
+        }
+        string dayText = day.Day.ToString();
+        if (dayText.Length == 1)
+        {
+            dayText = "0" + dayText;
+        }
+        return day.Year.ToString() + "-" + monthText + "-" + dayText;
+    }
+    ViewData["Title"] = "ภาพรวมบัญชี";
+    string fromValue = Iso(Model.From);
+    string toValue = Iso(Model.To);
+    string exportBills = "/Accountant/Export?kind=bills&from=" + fromValue + "&to=" + toValue;
+    string exportDays = "/Accountant/Export?kind=days&from=" + fromValue + "&to=" + toValue;
+    string exportMonths = "/Accountant/Export?kind=months&from=" + fromValue + "&to=" + toValue;
+    DateTime today = DateTime.Today;
+    DateTime weekFrom = today.AddDays(-6);
+    DateTime monthFrom = new DateTime(today.Year, today.Month, 1);
+    DateTime prevFrom = monthFrom.AddMonths(-1);
+    DateTime prevTo = monthFrom.AddDays(-1);
+    string todayLink = "/Accountant/Dashboard?from=" + Iso(today) + "&to=" + Iso(today);
+    string weekLink = "/Accountant/Dashboard?from=" + Iso(weekFrom) + "&to=" + Iso(today);
+    string monthLink = "/Accountant/Dashboard?from=" + Iso(monthFrom) + "&to=" + Iso(today);
+    string prevLink = "/Accountant/Dashboard?from=" + Iso(prevFrom) + "&to=" + Iso(prevTo);
+    string todayOn = "";
+    string weekOn = "";
+    string monthOn = "";
+    string prevOn = "";
+    if (Model.From == today && Model.To == today)
+    {
+        todayOn = " is-on";
+    }
+    else if (Model.From == weekFrom && Model.To == today)
+    {
+        weekOn = " is-on";
+    }
+    else if (Model.From == monthFrom && Model.To == today)
+    {
+        monthOn = " is-on";
+    }
+    else if (Model.From == prevFrom && Model.To == prevTo)
+    {
+        prevOn = " is-on";
+    }
+    int busyDays = 0;
+    foreach (PeriodMoney day in Model.Days)
+    {
+        if (day.NetCount > 0 || day.CancelCount > 0)
+        {
+            busyDays = busyDays + 1;
+        }
+    }
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    @*
+        ปุ่มสามปุ่มเรียก /Accountant/Export คนละ kind
+        from กับ to ติดไปกับลิงก์ เพื่อให้ไฟล์เป็นช่วงเดียวกับที่เห็นบนจอ
+    *@
+    <header class="admin-head bill-head">
+        <div>
+            <p>บัญชี</p>
+            <h1>ภาพรวมบัญชี</h1>
+        </div>
+        <div class="acct-exports">
+            <a class="btn" href="@exportDays">CSV รายวัน</a>
+            <a class="btn" href="@exportMonths">CSV รายเดือน</a>
+            <a class="btn btn--fill" href="@exportBills">CSV รายละเอียดบิล</a>
+        </div>
+    </header>
+
+    @*
+        ปุ่มลัดประกอบวันที่เป็นปี ค.ศ. แล้วใส่ในลิงก์
+        ช่อง date ของเบราว์เซอร์อ่านปี พ.ศ. ไม่ได้ จึงห้ามส่ง 2569 เข้า value
+        วันที่ภาษาไทยบนการ์ดเป็นการแสดงผล คนละส่วนกับค่าในช่องนี้
+    *@
+    <div class="acct-presets">
+        <a class="acct-chip@(todayOn)" href="@todayLink">วันนี้</a>
+        <a class="acct-chip@(weekOn)" href="@weekLink">7 วัน</a>
+        <a class="acct-chip@(monthOn)" href="@monthLink">เดือนนี้</a>
+        <a class="acct-chip@(prevOn)" href="@prevLink">เดือนก่อน</a>
+    </div>
+
+    <form method="get" action="/Accountant/Dashboard" class="acct-filter">
+        <label>วันเริ่มต้น
+            <input type="date" name="from" value="@fromValue" class="field-line" />
+        </label>
+        <label>วันสิ้นสุด
+            <input type="date" name="to" value="@toValue" class="field-line" />
+        </label>
+        <button type="submit" class="btn btn--fill">ดูช่วงนี้</button>
+    </form>
+    <p class="dash-lead">ช่วง @Model.From.ToString("d MMM yyyy") – @Model.To.ToString("d MMM yyyy") · ไฟล์ CSV ใช้ช่วงนี้</p>
+
+    @if (Model.Lines.Count == 0)
+    {
+        <section class="acct-empty">
+            <p>ไม่มีบิลในช่วงนี้ เลือกเดือนนี้หรือ 7 วันด้านบน</p>
+        </section>
+    }
+    else
+    {
+        @*
+            ยอดสุทธิคือผลบวกบิลที่ไม่ยกเลิก
+            การ์ดยกเลิกอยู่ข้างกันเพื่อให้เห็น แต่ไม่ได้เอาไปลบจากยอดสุทธิซ้ำ
+            ค่าเฉลี่ยเป็น 0 เมื่อไม่มีบิลสุทธิ
+        *@
+        <div class="acct-summary">
+            <article class="dash-stat">
+                <p>ยอดขายสุทธิ</p>
+                <strong>@Model.Net.ToString("N2")</strong>
+                <span>บาท · ไม่รวมบิลยกเลิก · เฉลี่ย @Model.Average.ToString("N2")</span>
+            </article>
+            <article class="dash-stat">
+                <p>จำนวนบิล</p>
+                <strong>@Model.NetCount</strong>
+                <span>ใบที่ไม่ยกเลิก</span>
+            </article>
+            <article class="dash-stat">
+                <p>บิลยกเลิก</p>
+                <strong>@Model.CancelCount</strong>
+                <span>ใบ</span>
+            </article>
+            <article class="dash-stat">
+                <p>ยอดบิลยกเลิก</p>
+                <strong>@Model.CancelAmount.ToString("N2")</strong>
+                <span>บาท ไม่ได้หักจากยอดสุทธิ</span>
+            </article>
+        </div>
+
+        <section class="acct-section">
+            @*
+                แต่ละช่องมาจากตาราง Pay ของบิลที่ไม่ยกเลิก
+                จำนวนใบนับรหัสบิลไม่ซ้ำ บิลที่จ่ายสองทางจะโผล่ทั้งสองช่อง
+                ถ้าผลรวมช่องทางไม่เท่ายอดสุทธิ บรรทัดตรวจด้านล่างจะโชว์ส่วนต่าง
+            *@
+            <h2>ช่องทางรับเงิน</h2>
+            <div class="dash-stats">
+                <article class="dash-stat">
+                    <p>เงินสด</p>
+                    <strong>@Model.Cash.ToString("N2")</strong>
+                    <span>@Model.CashCount บิล</span>
+                </article>
+                <article class="dash-stat">
+                    <p>พร้อมเพย์</p>
+                    <strong>@Model.Prompt.ToString("N2")</strong>
+                    <span>@Model.PromptCount บิล</span>
+                </article>
+                <article class="dash-stat">
+                    <p>บัตรเครดิต</p>
+                    <strong>@Model.Card.ToString("N2")</strong>
+                    <span>@Model.CardCount บิล</span>
+                </article>
+                <article class="dash-stat">
+                    <p>โอนเงิน</p>
+                    <strong>@Model.Transfer.ToString("N2")</strong>
+                    <span>@Model.TransferCount บิล</span>
+                </article>
+            </div>
+            @if (Model.PayGap == 0)
+            {
+                <p class="acct-check">ผลรวมช่องทาง @Model.PaySum.ToString("N2") บาท เท่ากับยอดขายสุทธิ</p>
+            }
+            else
+            {
+                <p class="acct-check acct-check--gap">ผลรวมช่องทาง @Model.PaySum.ToString("N2") บาท ไม่เท่ากับยอดขายสุทธิ @Model.Net.ToString("N2") บาท ส่วนต่าง @Model.PayGap.ToString("N2") บาท</p>
+            }
+        </section>
+
+        <section class="acct-section">
+            @* ยอดบุฟเฟต์กับอาลาคาร์ต และวันที่ยอดสุทธิสูงสุด *@
+            <h2>แยกประเภท</h2>
+            <div class="dash-stats dash-stats--two">
+                <article class="dash-stat">
+                    <p>บุฟเฟต์</p>
+                    <strong>@Model.BuffetNet.ToString("N2")</strong>
+                    <span>@Model.BuffetCount บิล</span>
+                </article>
+                <article class="dash-stat">
+                    <p>อาลาคาร์ต</p>
+                    <strong>@Model.AlaNet.ToString("N2")</strong>
+                    <span>@Model.AlaCount บิล</span>
+                </article>
+            </div>
+            @if (Model.BestDay != null && busyDays > 1)
+            {
+                <p class="dash-lead">วันที่ขายดีที่สุด @Model.BestDay.Value.ToString("d MMM yyyy") · @Model.BestAmount.ToString("N2") บาท</p>
+            }
+        </section>
+
+        @if (busyDays > 1)
+        {
+            <section class="acct-section">
+                @* เทียบวันที่มีบิล วันที่ว่างไม่ถูกวาดบนหน้านี้ *@
+                <h2>เทียบรายวัน</h2>
+                @*
+                    ความสูงแท่งคิดเป็นเปอร์เซ็นต์ของวันที่ขายดีที่สุด
+                    วาดด้วยความกว้างของ div ไม่ได้เรียกไลบรารีกราฟ
+                    วันที่ไม่มีทั้งบิลสุทธิและบิลยกเลิกไม่ถูกวาด
+                *@
+                <div class="acct-bars">
+                    @foreach (PeriodMoney day in Model.Days)
+                    {
+                        if (day.NetCount > 0 || day.CancelCount > 0)
+                        {
+                            int pct = 0;
+                            if (Model.Peak > 0)
+                            {
+                                pct = (int)Math.Round(day.Net / Model.Peak * 100);
+                            }
+                            <div class="acct-bar">
+                                <span>@day.Start.ToString("d MMM")</span>
+                                <span class="acct-bar__track"><span class="acct-bar__fill" style="width:@(pct)%"></span></span>
+                                <span>@day.Net.ToString("N2")</span>
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="member-panel">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>วัน</th>
+                                <th>บิลสุทธิ</th>
+                                <th>ยอดสุทธิ</th>
+                                <th>เฉลี่ย</th>
+                                <th>ยกเลิก</th>
+                                <th>ยอดยกเลิก</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (PeriodMoney day in Model.Days)
+                            {
+                                if (day.NetCount > 0 || day.CancelCount > 0)
+                                {
+                                    <tr>
+                                        <td>@day.Start.ToString("d MMM")</td>
+                                        <td>@day.NetCount</td>
+                                        <td>@day.Net.ToString("N2")</td>
+                                        <td>@day.Average.ToString("N2")</td>
+                                        <td>@day.CancelCount</td>
+                                        <td>@day.CancelAmount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        @if (Model.Months.Count > 1)
+        {
+            <section class="acct-section">
+                @* โชว์เมื่อช่วงวันที่คร่อมมากกว่าหนึ่งเดือน *@
+                <h2>สรุปรายเดือน</h2>
+                <div class="member-panel">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>เดือน</th>
+                                <th>บิลสุทธิ</th>
+                                <th>ยอดสุทธิ</th>
+                                <th>เฉลี่ย</th>
+                                <th>ยกเลิก</th>
+                                <th>ยอดยกเลิก</th>
+                                <th>บุฟเฟต์</th>
+                                <th>อาลาคาร์ต</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (PeriodMoney month in Model.Months)
+                            {
+                                <tr>
+                                    <td>@month.Start.ToString("MMM yyyy")</td>
+                                    <td>@month.NetCount</td>
+                                    <td>@month.Net.ToString("N2")</td>
+                                    <td>@month.Average.ToString("N2")</td>
+                                    <td>@month.CancelCount</td>
+                                    <td>@month.CancelAmount.ToString("N2")</td>
+                                    <td>@month.Buffet.ToString("N2")</td>
+                                    <td>@month.Ala.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        <section class="acct-section">
+            @* ทุกบิลในช่วงนี้ เลขสั้นคือ 8 ตัวแรกของรหัสเต็ม *@
+            <h2>ประวัติบิล</h2>
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>บิล</th>
+                            <th>โต๊ะ</th>
+                            <th>แบบ</th>
+                            <th>วิธีจ่าย</th>
+                            <th>ยอด</th>
+                            <th>สถานะ</th>
+                            <th>เวลาปิด</th>
+                            <th>หมายเหตุ/ส่วนลด</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (BillLine line in Model.Lines)
+                        {
+                            string shortId = line.OpenId.ToString().Substring(0, 8);
+                            <tr>
+                                <td class="acct-id" title="@line.OpenId">@shortId</td>
+                                <td class="member-code">@line.TableId</td>
+                                <td>@line.Kind</td>
+                                <td class="member-muted">@line.PayText</td>
+                                <td>@line.Total.ToString("N2")</td>
+                                <td>@line.Status</td>
+                                <td class="member-muted">@line.ClosedOn.ToString("d MMM HH:mm")</td>
+                                <td class="member-muted">@line.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        @if (Model.Cancelled.Count > 0)
+        {
+            <section class="acct-section">
+                @* โชว์เมื่อมีบิลยกเลิก ยอดคือยอดก่อนยกเลิกที่ยังเก็บอยู่ในบิล *@
+                <h2>บิลที่ยกเลิก</h2>
+                <div class="member-panel">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>บิล</th>
+                                <th>ยอดก่อนยกเลิก</th>
+                                <th>เหตุผล</th>
+                                <th>ผู้จัดการที่ยกเลิก</th>
+                                <th>วันเวลาที่ยกเลิก</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (BillLine line in Model.Cancelled)
+                            {
+                                string shortId = line.OpenId.ToString().Substring(0, 8);
+                                <tr>
+                                    <td class="acct-id" title="@line.OpenId">@shortId</td>
+                                    <td>@line.Total.ToString("N2")</td>
+                                    <td>@line.CancelWhy</td>
+                                    <td>
+                                        @if (line.CancelBy == "")
+                                        {
+                                            <span class="member-muted">ไม่มีบันทึก</span>
+                                        }
+                                        else
+                                        {
+                                            @line.CancelBy
+                                        }
+                                    </td>
+                                    <td class="member-muted">
+                                        @if (line.CancelOn == null)
+                                        {
+                                            <span>ไม่มีบันทึก</span>
+                                        }
+                                        else
+                                        {
+                                            @line.CancelOn.Value.ToString("d MMM HH:mm")
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+</div>

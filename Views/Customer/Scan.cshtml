@@ -1,0 +1,117 @@
+@* ลูกค้าใส่รหัสจากคิวอาร์ แล้วเข้าเมนูของรอบนั่งนั้น *@
+@model List<OpenTable>
+@{
+    ViewData["Title"] = "สแกนคิวอาร์";
+    string code = ViewBag.Code;
+    OpenTable current = ViewBag.Current;
+    bool picked = false;
+    if (current != null && current.Id != Guid.Empty)
+    {
+        picked = true;
+    }
+}
+
+<div class="phone-stage">
+    <div class="phone phone--scan">
+        <div class="phone__top">
+            @if (picked == true || code != "")
+            {
+                <a href="/Customer/Scan">กลับ</a>
+                <div class="phone__end">
+                    @if (picked == true)
+                    {
+                        <span class="phone__chip">โต๊ะ @current.TableId</span>
+                    }
+                    else
+                    {
+                        <span class="phone__chip">สแกน</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <a href="/">กลับ</a>
+                <div class="phone__end">
+                    <span class="phone__chip">สแกน</span>
+                </div>
+            }
+        </div>
+        <div class="phone__cam">
+            <p class="phone__kicker">กล้องมือถือ</p>
+            <h1>สแกนคิวอาร์ที่โต๊ะ</h1>
+            @if (picked == true)
+            {
+                string next = "/Customer/Order?code=" + current.QrCode;
+                string nextLabel = "สแกนแล้วเปิดเมนู";
+                string kind = "อาลาคาร์ต";
+                if (current.SitType == "Buffet")
+                {
+                    next = "/Customer/Buffet?code=" + current.QrCode;
+                    nextLabel = "สแกนแล้วเปิดบุฟเฟต์";
+                    kind = "บุฟเฟต์";
+                    List<Buffet> buffets = ViewBag.Buffets;
+                    if (buffets != null && current.BuffetPrice != null)
+                    {
+                        foreach (Buffet buffet in buffets)
+                        {
+                            if (buffet.Price == current.BuffetPrice)
+                            {
+                                kind = buffet.NameTh;
+                            }
+                        }
+                    }
+                }
+                <p class="phone__lead">พบคิวอาร์โต๊ะ @current.TableId · @kind</p>
+                <a class="phone__shot" href="@next">
+                    <span class="phone__mark">QR</span>
+                    <span>โต๊ะ @current.TableId</span>
+                    <span class="phone__code">@kind</span>
+                </a>
+                <a class="btn btn--fill" href="@next">@nextLabel</a>
+                <a class="btn btn--wide" href="/Customer/Scan">กลับ</a>
+            }
+            else if (code != "")
+            {
+                <p class="phone__lead">คิวอาร์นี้ใช้ไม่ได้ โต๊ะอาจปิดไปแล้ว</p>
+                <a class="btn" href="/Customer/Scan">เลือกโต๊ะที่เปิดอยู่</a>
+            }
+            else if (Model.Count == 0)
+            {
+                <p class="phone__lead">ยังไม่มีโต๊ะเปิด ให้พนักงานเปิดโต๊ะก่อน แล้วค่อยสแกน</p>
+                <a class="btn" href="/Staff/Tables">ไปหน้าโต๊ะ</a>
+            }
+            else
+            {
+                <p class="phone__lead">แตะโต๊ะที่เปิดอยู่ เพื่อเข้าเมนูของโต๊ะนั้น</p>
+                <div class="phone__list">
+                    @foreach (OpenTable open in Model)
+                    {
+                        string kind = "อาลาคาร์ต";
+                        if (open.SitType == "Buffet")
+                        {
+                            kind = "บุฟเฟต์";
+                            List<Buffet> buffets = ViewBag.Buffets;
+                            if (buffets != null && open.BuffetPrice != null)
+                            {
+                                foreach (Buffet buffet in buffets)
+                                {
+                                    if (buffet.Price == open.BuffetPrice)
+                                    {
+                                        kind = buffet.NameTh;
+                                    }
+                                }
+                            }
+                        }
+                        <a class="scan-row" href="/Customer/Scan/@open.QrCode">
+                            <span class="scan-row__qr" aria-hidden="true"></span>
+                            <span class="scan-row__body">
+                                <b>โต๊ะ @open.TableId</b>
+                                <small>@kind</small>
+                            </span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

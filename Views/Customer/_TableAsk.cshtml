@@ -1,0 +1,29 @@
+@*
+    แถบของโต๊ะที่เปิดอยู่
+    ลูกค้ากดเรียกคิดเงินหรือขอโปรวิ่งได้จากตรงนี้ ยังไม่ได้คิดเงินในหน้านี้
+*@
+@{
+    OpenTable current = ViewBag.Current;
+    string memberName = "";
+    if (ViewBag.MemberName != null)
+    {
+        memberName = ViewBag.MemberName;
+    }
+}
+@if (current != null && current.Id != Guid.Empty)
+{
+    <div class="phone-ask">
+        @if (ViewBag.Notice is string notice && notice != "")
+        {
+            <p>@notice</p>
+        }
+        @if (memberName != "")
+        {
+            <p>สมาชิก @memberName</p>
+        }
+        @if (current.BirthdayDiscount == true)
+        {
+            <p>เดือนนี้ใช้ส่วนลดวันเกิดได้</p>
+        }
+    </div>
+}

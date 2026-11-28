@@ -1,0 +1,13 @@
+@model SUSHI_Premium_Yakiniku.ViewModels.Lab5ViewModel
+@{
+    Layout = "_LayoutDefault";
+}
+
+<form asp-action="Lab5_3" asp-controller="Home" method="post">
+    Name: <input type="text" asp-for="Name" />
+    Lastname: <input type="text" asp-for="Lastname"  />
+    <button type="submit">Submit</button>
+
+</form>
+
+@ViewBag.name

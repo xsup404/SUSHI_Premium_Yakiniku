@@ -1,0 +1,105 @@
+@*
+    ประวัติของพนักงานคนนี้ว่าปิดบิลใบไหนและยกเลิกใบไหน
+    บิลเก่าที่ไม่ได้จำชื่อคนปิด จะไม่โผล่ในรายการนี้
+*@
+@model Staff
+@{
+    ViewData["Title"] = Model.NameTh;
+    List<Bill> closed = ViewBag.Closed;
+    List<Bill> cancelled = ViewBag.Cancelled;
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head bill-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>@Model.NameTh</h1>
+        </div>
+        <a class="btn" href="/Manager/Staff">กลับ</a>
+    </header>
+    <partial name="_Nav" />
+    <p class="dash-lead">@Model.Department · บัญชี @Model.Username</p>
+
+    <section class="acct-section">
+        <h2>บิลที่ปิด</h2>
+        <p class="dash-lead">บันทึกชื่อผู้ปิดบิลตั้งแต่บิลที่ปิดหลังอัปเดตนี้ บิลเก่าจะไม่มีชื่อ</p>
+        @if (closed.Count == 0)
+        {
+            <p class="dash-empty">ยังไม่มีบิลที่ชื่อนี้เป็นผู้ปิด</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>โต๊ะ</th>
+                            <th>ยอด</th>
+                            <th>สถานะ</th>
+                            <th>เวลา</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Bill bill in closed)
+                        {
+                            string status = "ปกติ";
+                            if (bill.IsCancel == true)
+                            {
+                                status = "ยกเลิก";
+                            }
+                            <tr>
+                                <td class="member-code">@bill.TableId</td>
+                                <td>@bill.Total.ToString("N2")</td>
+                                <td>@status</td>
+                                <td class="member-muted">@bill.ClosedOn.ToString("d MMM HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="acct-section">
+        <h2>บิลที่ยกเลิก</h2>
+        @if (cancelled.Count == 0)
+        {
+            <p class="dash-empty">ยังไม่มีบิลที่ชื่อนี้เป็นผู้ยกเลิก</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>โต๊ะ</th>
+                            <th>ยอด</th>
+                            <th>เหตุผล</th>
+                            <th>เวลา</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Bill bill in cancelled)
+                        {
+                            <tr>
+                                <td class="member-code">@bill.TableId</td>
+                                <td>@bill.Total.ToString("N2")</td>
+                                <td>@bill.CancelWhy</td>
+                                <td class="member-muted">
+                                    @if (bill.CancelOn == null)
+                                    {
+                                        <span>ไม่มีบันทึก</span>
+                                    }
+                                    else
+                                    {
+                                        @bill.CancelOn.Value.ToString("d MMM HH:mm")
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

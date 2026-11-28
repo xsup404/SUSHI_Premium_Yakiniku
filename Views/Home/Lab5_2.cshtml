@@ -1,0 +1,30 @@
+@model IEnumerable<SUSHI_Premium_Yakiniku.ViewModels.Lab5ViewModel>
+@{
+    Layout = "_LayoutDefault";
+}
+
+@foreach (var item in Model)
+{
+    <div>
+        @item.Name
+        @item.Lastname
+    </div>
+}
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>ชื่อ</th>
+            <th>นามสกุล</th>
+        </tr>
+    </thead>
+</table>
+<tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Name</td>
+            <td>@item.Lastname</td>
+        </tr>
+    }
+</tbody>

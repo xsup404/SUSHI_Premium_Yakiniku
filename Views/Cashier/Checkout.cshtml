@@ -1,0 +1,476 @@
+@*
+    แคชเชียร์เลือกโต๊ะที่ยังเปิด จากนั้นเห็นรายการอาหาร
+    ฟอร์มส่งโปรส่วนลด วิธีจ่าย และเงินที่รับไปที่ CashierController
+    ยอดที่บันทึกคือยอดหลังส่วนลด ค่าบริการ และภาษี
+*@
+@model List<ShopTable>
+@{
+    ViewData["Title"] = "บิล";
+    List<OpenTable> opens = ViewBag.Opens;
+    List<OrderFood> orders = ViewBag.Orders;
+    List<Buffet> buffets = ViewBag.Buffets;
+    List<Member> members = ViewBag.Members;
+    int pick = ViewBag.Pick;
+    decimal serviceFee = ViewBag.ServiceFee;
+    decimal vatRate = ViewBag.Vat;
+    bool birthOn = ViewBag.BirthOn;
+    bool runOn = ViewBag.RunOn;
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    @{
+        ShopTable picked = new ShopTable();
+        OpenTable open = new OpenTable();
+        bool showBill = false;
+        foreach (ShopTable table in Model)
+        {
+            if (table.Id == pick && table.OpenId != null)
+            {
+                picked = table;
+                foreach (OpenTable item in opens)
+                {
+                    if (item.Id == table.OpenId)
+                    {
+                        open = item;
+                        showBill = true;
+                    }
+                }
+            }
+        }
+        string headClass = "admin-head";
+        if (showBill == true)
+        {
+            headClass = "admin-head bill-head";
+        }
+    }
+    <header class="@headClass">
+        <div>
+            <p>แคชเชียร์</p>
+            <h1>ปิดบิล</h1>
+        </div>
+        @if (showBill == true)
+        {
+            <a class="btn bill-back" href="/Cashier/Checkout">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 6L9 12l6 6" />
+                    <path d="M9 12h11" />
+                </svg>
+                กลับ
+            </a>
+        }
+    </header>
+
+    @if (ViewBag.Error is string error && error != "")
+    {
+        <p class="mt-4 text-sm text-crimson">@error</p>
+    }
+    @if (ViewBag.Paid is string paid && paid != "")
+    {
+        <p class="bill-done">@paid</p>
+    }
+
+    @if (showBill == true)
+    {
+        string kind = "อาลาคาร์ต";
+        string pack = "";
+        int price = 0;
+        decimal buffetSum = 0;
+        if (open.SitType == "Buffet")
+        {
+            kind = "บุฟเฟต์";
+            if (open.BuffetPrice != null)
+            {
+                price = open.BuffetPrice.Value;
+            }
+            foreach (Buffet buffet in buffets)
+            {
+                if (buffet.Price == price)
+                {
+                    pack = buffet.NameTh;
+                }
+            }
+            buffetSum = price * open.Adults;
+            int half = price / 2;
+            buffetSum = buffetSum + (half * open.Children);
+        }
+
+        decimal foodSum = 0;
+        foreach (OrderFood line in orders)
+        {
+            if (line.OpenId == picked.OpenId && line.PriceEach > 0)
+            {
+                foodSum = foodSum + (line.PriceEach * line.Quantity);
+            }
+        }
+        decimal subtotal = foodSum + buffetSum;
+        decimal serviceAmount = Math.Round(subtotal * serviceFee / 100, 2);
+        decimal vatAmount = Math.Round((subtotal + serviceAmount) * vatRate / 100, 2);
+        decimal total = Math.Round(subtotal + serviceAmount + vatAmount, 2);
+
+        <div class="bill-sheet">
+            <section class="bill-lines">
+                <p class="bill-kicker">โต๊ะ @picked.Id</p>
+                @if (open.AskBill == true)
+                {
+                    <p class="ask-flag">โต๊ะนี้ขอเช็คบิล</p>
+                }
+                <h2>@kind</h2>
+                @if (pack != "")
+                {
+                    <p class="bill-pack">@pack</p>
+                }
+                <p class="bill-meta">ผู้ใหญ่ @open.Adults · เด็ก @open.Children</p>
+
+                @if (open.SitType == "Buffet" && price > 0)
+                {
+                    <div class="bill-line">
+                        <span>ผู้ใหญ่ @open.Adults × @price.ToString("N0")</span>
+                        <span>@((price * open.Adults).ToString("N2"))</span>
+                    </div>
+                    @if (open.Children > 0)
+                    {
+                        int half = price / 2;
+                        <div class="bill-line">
+                            <span>เด็ก @open.Children × @half.ToString("N0")</span>
+                            <span>@((half * open.Children).ToString("N2"))</span>
+                        </div>
+                    }
+                }
+
+                @{
+                    bool hasFree = false;
+                    foreach (OrderFood line in orders)
+                    {
+                        if (line.OpenId == picked.OpenId && line.PriceEach == 0)
+                        {
+                            hasFree = true;
+                        }
+                    }
+                }
+                @if (hasFree == true)
+                {
+                    <p class="bill-group">รวมในบุฟเฟต์</p>
+                    foreach (OrderFood line in orders)
+                    {
+                        if (line.OpenId == picked.OpenId && line.PriceEach == 0)
+                        {
+                            <div class="bill-line bill-line--free">
+                                <span>@line.NameTh × @line.Quantity</span>
+                                <span>0.00</span>
+                            </div>
+                        }
+                    }
+                }
+
+                @{
+                    bool hasPaidFood = false;
+                    foreach (OrderFood line in orders)
+                    {
+                        if (line.OpenId == picked.OpenId && line.PriceEach > 0)
+                        {
+                            hasPaidFood = true;
+                        }
+                    }
+                }
+                @if (hasPaidFood == true)
+                {
+                    <p class="bill-group">อาหารคิดเงิน</p>
+                    foreach (OrderFood line in orders)
+                    {
+                        if (line.OpenId == picked.OpenId && line.PriceEach > 0)
+                        {
+                            decimal lineSum = line.PriceEach * line.Quantity;
+                            <div class="bill-line">
+                                <span>@line.NameTh × @line.Quantity</span>
+                                <span>@lineSum.ToString("N2")</span>
+                            </div>
+                        }
+                    }
+                }
+            </section>
+
+            @* ส่งส่วนลด วิธีจ่าย และเงินที่รับ ไปคำนวณที่คอนโทรลเลอร์ *@
+            <form method="post" action="/Cashier/Checkout" class="bill-pay" id="bill-math" data-table="@picked.Id" data-subtotal="@subtotal.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-service="@serviceFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-vat="@vatRate.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="openId" value="@picked.OpenId" />
+                <div class="bill-sum">
+                    <span>รวม</span>
+                    <span>@subtotal.ToString("N2")</span>
+                </div>
+                <div class="bill-sum">
+                    <span>ส่วนลด</span>
+                    <span id="discount-text">0.00</span>
+                </div>
+                @if (serviceFee > 0)
+                {
+                    <div class="bill-sum">
+                        <span>ค่าบริการ @serviceFee.ToString("0.##")%</span>
+                        <span id="service-text">@serviceAmount.ToString("N2")</span>
+                    </div>
+                }
+                @if (vatRate > 0)
+                {
+                    <div class="bill-sum">
+                        <span>ภาษี @vatRate.ToString("0.##")%</span>
+                        <span id="vat-text">@vatAmount.ToString("N2")</span>
+                    </div>
+                }
+                <div class="bill-total">
+                    <span>ยอดสุทธิ</span>
+                    <span id="total-text">@total.ToString("N2")</span>
+                </div>
+
+                <label>ส่วนลด
+                    <select name="promo" id="promo" class="field-line">
+                        <option value="none">ไม่ใช้ส่วนลด</option>
+                        @if (birthOn == true && open.BirthdayDiscount == true)
+                        {
+                            <option value="birth" selected>วันเกิดสมาชิก ลด 5%</option>
+                        }
+                        else if (birthOn == true)
+                        {
+                            <option value="birth">วันเกิดสมาชิก ลด 5%</option>
+                        }
+                        @if (runOn == true && open.Run5kmDiscount == true && open.BirthdayDiscount == false)
+                        {
+                            <option value="run" selected>วิ่ง 5 กม. ลด 100 บาท</option>
+                        }
+                        else if (runOn == true)
+                        {
+                            <option value="run">วิ่ง 5 กม. ลด 100 บาท</option>
+                        }
+                        <option value="custom">กำหนดเอง</option>
+                    </select>
+                </label>
+                <div class="bill-custom" id="custom-box">
+                    <label>เปอร์เซ็นต์
+                        <input name="discountPercent" id="percent" type="number" min="0" max="100" step="0.01" value="0" class="field-line" />
+                    </label>
+                    <label>บาท
+                        <input name="discountBaht" id="baht" type="number" min="0" step="0.01" value="0" class="field-line" />
+                    </label>
+                </div>
+                @if (open.SitType == "Buffet" && open.Children > 0)
+                {
+                    <p class="bill-hint">เด็กครึ่งราคาคิดตั้งแต่เปิดโต๊ะแล้ว</p>
+                }
+
+                <label>วิธีจ่าย
+                    <select name="method" id="method" class="field-line">
+                        <option value="Cash">เงินสด</option>
+                        <option value="PromptPay">พร้อมเพย์</option>
+                    </select>
+                </label>
+                <div class="bill-qr" id="qr-row">
+                    <p class="bill-qr__name">พร้อมเพย์</p>
+                    <div class="bill-qr__img" id="pay-qr"></div>
+                    <p class="bill-qr__price" id="qr-price"></p>
+                </div>
+                <div class="bill-cash" id="cash-row">
+                    <label>เงินที่รับ
+                        <input name="received" id="received" type="number" min="0" step="0.01" value="0" class="field-line" />
+                    </label>
+                    <div class="bill-sum">
+                        <span>เงินทอน</span>
+                        <span id="change-text">0.00</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--fill btn--wide">รับเงินและปิดบิล</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        int openCount = 0;
+        foreach (ShopTable table in Model)
+        {
+            if (table.OpenId != null)
+            {
+                openCount = openCount + 1;
+            }
+        }
+
+        if (openCount == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ไม่มีโต๊ะที่ต้องเก็บเงิน</p>
+        }
+        else
+        {
+            <div class="bill-list">
+                @foreach (ShopTable table in Model)
+                {
+                    if (table.OpenId != null)
+                    {
+                        OpenTable row = new OpenTable();
+                        foreach (OpenTable item in opens)
+                        {
+                            if (item.Id == table.OpenId)
+                            {
+                                row = item;
+                            }
+                        }
+                        string kind = "อาลาคาร์ต";
+                        string pack = "";
+                        decimal sum = 0;
+                        foreach (OrderFood line in orders)
+                        {
+                            if (line.OpenId == table.OpenId)
+                            {
+                                sum = sum + (line.PriceEach * line.Quantity);
+                            }
+                        }
+                        if (row.SitType == "Buffet")
+                        {
+                            kind = "บุฟเฟต์";
+                            if (row.BuffetPrice != null)
+                            {
+                                int price = row.BuffetPrice.Value;
+                                sum = sum + (price * row.Adults);
+                                int half = price / 2;
+                                sum = sum + (half * row.Children);
+                                foreach (Buffet buffet in buffets)
+                                {
+                                    if (buffet.Price == price)
+                                    {
+                                        pack = buffet.NameTh;
+                                    }
+                                }
+                            }
+                        }
+                        <a class="bill-card" href="/Cashier/Checkout?pick=@table.Id">
+                            <p class="bill-card__no">@table.Id</p>
+                            <p class="bill-card__kind">@kind</p>
+                            @if (pack != "")
+                            {
+                                <p class="bill-card__pack">@pack</p>
+                            }
+                            <p class="bill-card__meta">ผู้ใหญ่ @row.Adults · เด็ก @row.Children</p>
+                            @if (row.AskBill == true)
+                            {
+                                <p class="bill-card__pack">ขอเช็คบิล</p>
+                            }
+                            @{
+                                string memberName = "";
+                                if (row.MemberCode != null && row.MemberCode != "")
+                                {
+                                    memberName = row.MemberCode;
+                                    foreach (Member member in members)
+                                    {
+                                        if (member.Code == row.MemberCode)
+                                        {
+                                            memberName = member.NameTh;
+                                        }
+                                    }
+                                }
+                            }
+                            @if (memberName != "")
+                            {
+                                <p class="bill-card__meta">สมาชิก @memberName</p>
+                            }
+                            <p class="bill-card__sum">@sum.ToString("N0") บาท</p>
+                        </a>
+                    }
+                }
+            </div>
+        }
+    }
+</div>
+
+<script src="/js/qrcode.js"></script>
+<script>
+    var box = document.getElementById("bill-math");
+    if (box != null) {
+        var subtotal = Number(box.getAttribute("data-subtotal"));
+        var serviceFee = Number(box.getAttribute("data-service"));
+        var vatRate = Number(box.getAttribute("data-vat"));
+        var tableNo = box.getAttribute("data-table");
+
+        function money(n) {
+            var rounded = Math.round(n * 100) / 100;
+            return rounded.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function calc() {
+            var promo = document.getElementById("promo").value;
+            var percent = 0;
+            var baht = 0;
+            var custom = document.getElementById("custom-box");
+            if (promo == "birth") {
+                percent = 5;
+                custom.className = "bill-custom";
+            } else if (promo == "run") {
+                baht = 100;
+                custom.className = "bill-custom";
+            } else if (promo == "custom") {
+                percent = Number(document.getElementById("percent").value);
+                baht = Number(document.getElementById("baht").value);
+                custom.className = "bill-custom is-on";
+            } else {
+                custom.className = "bill-custom";
+            }
+            if (percent < 0) {
+                percent = 0;
+            }
+            if (percent > 100) {
+                percent = 100;
+            }
+            if (baht < 0) {
+                baht = 0;
+            }
+            var discount = subtotal * percent / 100;
+            discount = discount + baht;
+            if (discount > subtotal) {
+                discount = subtotal;
+            }
+            if (discount < 0) {
+                discount = 0;
+            }
+            var after = subtotal - discount;
+            var serviceAmount = after * serviceFee / 100;
+            var vatAmount = (after + serviceAmount) * vatRate / 100;
+            var total = after + serviceAmount + vatAmount;
+            document.getElementById("discount-text").textContent = money(discount);
+            var serviceText = document.getElementById("service-text");
+            if (serviceText != null) {
+                serviceText.textContent = money(serviceAmount);
+            }
+            var vatText = document.getElementById("vat-text");
+            if (vatText != null) {
+                vatText.textContent = money(vatAmount);
+            }
+            document.getElementById("total-text").textContent = money(total);
+
+            var amount = (Math.round(total * 100) / 100).toFixed(2);
+            var qrBox = document.getElementById("pay-qr");
+            var qr = qrcode(0, "M");
+            qr.addData("SUSHI " + tableNo + " " + amount);
+            qr.make();
+            qrBox.innerHTML = qr.createSvgTag(4, 0);
+            document.getElementById("qr-price").textContent = money(total) + " บาท";
+
+            var method = document.getElementById("method").value;
+            var cashRow = document.getElementById("cash-row");
+            var qrRow = document.getElementById("qr-row");
+            if (method == "Cash") {
+                cashRow.style.display = "grid";
+                qrRow.className = "bill-qr";
+                var got = Number(document.getElementById("received").value);
+                var change = got - total;
+                if (change < 0) {
+                    change = 0;
+                }
+                document.getElementById("change-text").textContent = money(change);
+            } else {
+                cashRow.style.display = "none";
+                qrRow.className = "bill-qr is-on";
+            }
+        }
+
+        document.getElementById("promo").addEventListener("change", calc);
+        document.getElementById("percent").addEventListener("input", calc);
+        document.getElementById("baht").addEventListener("input", calc);
+        document.getElementById("method").addEventListener("change", calc);
+        document.getElementById("received").addEventListener("input", calc);
+        calc();
+    }
+</script>

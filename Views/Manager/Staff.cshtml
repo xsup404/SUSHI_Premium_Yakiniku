@@ -1,0 +1,78 @@
+@*
+    รายชื่อพนักงานแบบดูอย่างเดียว
+    สร้างบัญชีหรือเปลี่ยนบทบาททำที่แอดมิน ผู้จัดการทำจากหน้านี้ไม่ได้
+*@
+@model List<Staff>
+@{
+    ViewData["Title"] = "พนักงาน";
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>ดูแลพนักงาน</h1>
+        </div>
+    </header>
+    <partial name="_Nav" />
+    <p class="dash-lead">ดูได้อย่างเดียว การสร้างบัญชีและเปลี่ยนหน้าที่อยู่ที่แอดมิน</p>
+
+    @if (Model.Count == 0)
+    {
+        <p class="dash-empty">ยังไม่มีพนักงาน</p>
+    }
+    else
+    {
+        <div class="member-panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ชื่อ</th>
+                        <th>หน้าที่</th>
+                        <th>แผนก</th>
+                        <th>สถานะ</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (Staff item in Model)
+                    {
+                        string roleText = "พนักงาน";
+                        if (item.Role == "Cashier")
+                        {
+                            roleText = "แคชเชียร์";
+                        }
+                        else if (item.Role == "Kitchen")
+                        {
+                            roleText = "ครัว";
+                        }
+                        else if (item.Role == "Manager")
+                        {
+                            roleText = "ผู้จัดการ";
+                        }
+                        else if (item.Role == "Accountant")
+                        {
+                            roleText = "บัญชี";
+                        }
+                        else if (item.Role == "Admin")
+                        {
+                            roleText = "แอดมิน";
+                        }
+                        string state = "ใช้งาน";
+                        if (item.Active == false)
+                        {
+                            state = "ปิดบัญชี";
+                        }
+                        <tr>
+                            <td class="member-name">@item.NameTh</td>
+                            <td>@roleText</td>
+                            <td class="member-muted">@item.Department</td>
+                            <td>@state</td>
+                            <td><a class="btn btn--row" href="/Manager/Staff/One?id=@item.Id">ประวัติ</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

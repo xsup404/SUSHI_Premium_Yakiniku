@@ -1,0 +1,76 @@
+@* จานที่โต๊ะนี้สั่งไปแล้ว ให้ลูกค้าดูสถานะว่าครัวทำถึงไหน *@
+@model List<OrderFood>
+@{
+    ViewData["Title"] = "ประวัติการสั่ง";
+    string code = ViewBag.Code;
+    OpenTable current = ViewBag.Current;
+    string back = "/Customer/Order?code=" + code;
+    if (current != null && current.SitType == "Buffet")
+    {
+        back = "/Customer/Buffet?code=" + code;
+    }
+}
+
+<div class="phone-stage">
+    <div class="phone">
+        <div class="phone__top">
+            <a href="@back">กลับ</a>
+            @if (current != null && current.Id != Guid.Empty)
+            {
+                <span class="phone__chip">โต๊ะ @current.TableId</span>
+            }
+            else
+            {
+                <span class="phone__chip">ประวัติ</span>
+            }
+        </div>
+        <div class="phone__pad">
+            <p class="phone__kicker">รายการที่ส่งครัวแล้ว</p>
+            <h1>ประวัติการสั่ง</h1>
+
+            @if (current == null || current.Id == Guid.Empty)
+            {
+                <p class="phone__lead">เปิดเมนูจากคิวอาร์ของโต๊ะที่นั่งอยู่</p>
+                <a class="btn btn--fill" href="/Customer/Scan">ไปหน้าสแกน</a>
+            }
+            else if (Model.Count == 0)
+            {
+                <p class="phone__lead">ยังไม่ได้ส่งครัว</p>
+                <a class="btn btn--wide" href="@back">กลับไปเมนู</a>
+            }
+            else
+            {
+                <div class="phone-history phone-history--page">
+                    @foreach (OrderFood line in Model)
+                    {
+                        string status = line.FoodStatus;
+                        if (status == "Pending")
+                        {
+                            status = "รอครัว";
+                        }
+                        else if (status == "Cooking")
+                        {
+                            status = "กำลังทำ";
+                        }
+                        else if (status == "Ready")
+                        {
+                            status = "พร้อมเสิร์ฟ";
+                        }
+                        else if (status == "Served")
+                        {
+                            status = "เสิร์ฟแล้ว";
+                        }
+                        else if (status == "Cancelled")
+                        {
+                            status = "ยกเลิก";
+                        }
+                        <div class="phone-history__row">
+                            <span>@line.NameTh × @line.Quantity</span>
+                            <span class="phone-history__status">@status</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

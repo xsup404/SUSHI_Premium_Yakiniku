@@ -1,0 +1,221 @@
+@* สมาชิกลูกค้า คนละชุดกับบัญชีพนักงาน เพิ่ม แก้ และลบได้จากหน้านี้ *@
+@model List<Member>
+@{
+    ViewData["Title"] = "ผู้สมัคร";
+    string editCode = "";
+    if (ViewBag.Edit != null)
+    {
+        editCode = ViewBag.Edit.ToString();
+    }
+    bool showNew = false;
+    if (editCode == "new")
+    {
+        showNew = true;
+    }
+}
+
+<div>
+    <div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+        <header class="admin-head admin-head--tools">
+            <div>
+                <p>ตั้งค่า</p>
+                <h1>ผู้สมัคร</h1>
+            </div>
+            <partial name="_AdminNav" />
+        </header>
+
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="mt-4 text-sm text-crimson">@error</p>
+        }
+
+        @if (showNew == false && editCode == "")
+        {
+            <p class="staff-add"><a class="btn btn--fill btn--row" href="/Admin/Members?edit=new">เพิ่มผู้สมัคร</a></p>
+        }
+
+        @if (showNew == true)
+        {
+            <form method="post" action="/Admin/Members/Add" class="member-panel member-edit">
+                @Html.AntiForgeryToken()
+                <label>รหัส
+                    <input name="code" maxlength="10" class="field-line" />
+                </label>
+                <label>ชื่อ
+                    <input name="nameTh" class="field-line" />
+                </label>
+                <label>โทรหรืออีเมล
+                    <input name="contact" class="field-line" />
+                </label>
+                <label>รหัสผ่าน
+                    <input name="password" type="password" class="field-line" />
+                </label>
+                <label>เพศ
+                    <select name="gender" class="field-line">
+                        <option value="ชาย" selected>ชาย</option>
+                        <option value="หญิง">หญิง</option>
+                        <option value="ไม่ระบุ">ไม่ระบุ</option>
+                    </select>
+                </label>
+                <label>เดือนเกิด
+                    <select name="birthMonth" class="field-line">
+                        @for (int monthNo = 1; monthNo <= 12; monthNo++)
+                        {
+                            <option value="@monthNo">@RegisterViewModel.MonthNames[monthNo]</option>
+                        }
+                    </select>
+                </label>
+                <div class="staff-save">
+                    <button type="submit" class="btn btn--fill">บันทึกผู้สมัคร</button>
+                    <a class="btn" href="/Admin/Members">ยกเลิก</a>
+                </div>
+            </form>
+        }
+        else
+        {
+            @foreach (Member item in Model)
+            {
+                if (editCode == item.Code)
+                {
+                    string genderText = item.Gender;
+                    if (genderText == "ชาย")
+                    {
+                        genderText = "ชาย";
+                    }
+                    else if (genderText == "หญิง")
+                    {
+                        genderText = "หญิง";
+                    }
+                    else
+                    {
+                        genderText = "ไม่ระบุ";
+                    }
+                    <form method="post" action="/Admin/Members" class="member-panel member-edit">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@item.Code" />
+                        <label>รหัส
+                            <input value="@item.Code" class="field-line" disabled />
+                        </label>
+                        <label>ชื่อ
+                            <input name="nameTh" value="@item.NameTh" class="field-line" />
+                        </label>
+                        <label>โทรหรืออีเมล
+                            <input name="contact" value="@item.Contact" class="field-line" />
+                        </label>
+                        <label>เพศ
+                            <select name="gender" class="field-line">
+                                @if (genderText == "ชาย")
+                                {
+                                    <option value="ชาย" selected>ชาย</option>
+                                }
+                                else
+                                {
+                                    <option value="ชาย">ชาย</option>
+                                }
+                                @if (genderText == "หญิง")
+                                {
+                                    <option value="หญิง" selected>หญิง</option>
+                                }
+                                else
+                                {
+                                    <option value="หญิง">หญิง</option>
+                                }
+                                @if (genderText == "ไม่ระบุ")
+                                {
+                                    <option value="ไม่ระบุ" selected>ไม่ระบุ</option>
+                                }
+                                else
+                                {
+                                    <option value="ไม่ระบุ">ไม่ระบุ</option>
+                                }
+                            </select>
+                        </label>
+                        <label>เดือนเกิด
+                            <select name="birthMonth" class="field-line">
+                                @for (int monthNo = 1; monthNo <= 12; monthNo++)
+                                {
+                                    if (item.BirthMonth == monthNo)
+                                    {
+                                        <option value="@monthNo" selected>@RegisterViewModel.MonthNames[monthNo]</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@monthNo">@RegisterViewModel.MonthNames[monthNo]</option>
+                                    }
+                                }
+                            </select>
+                        </label>
+                        <div class="staff-save">
+                            <button type="submit" class="btn btn--fill">บันทึกผู้สมัคร</button>
+                            <a class="btn" href="/Admin/Members">ยกเลิก</a>
+                        </div>
+                    </form>
+                }
+            }
+        }
+
+        @if (Model.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีผู้สมัคร</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัส</th>
+                            <th>ชื่อ</th>
+                            <th>ติดต่อ</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Member item in Model)
+                        {
+                            string genderText = item.Gender;
+                            if (genderText == "ชาย")
+                            {
+                                genderText = "ชาย";
+                            }
+                            else if (genderText == "หญิง")
+                            {
+                                genderText = "หญิง";
+                            }
+                            else
+                            {
+                                genderText = "ไม่ระบุ";
+                            }
+                            string monthText = "";
+                            if (item.BirthMonth >= 1 && item.BirthMonth <= 12)
+                            {
+                                monthText = RegisterViewModel.MonthNames[item.BirthMonth];
+                            }
+                            string joined = item.CreatedOn.Day.ToString("00") + "/" + item.CreatedOn.Month.ToString("00") + "/" + item.CreatedOn.Year.ToString();
+                            <tr>
+                                <td class="member-nowrap">@item.Code</td>
+                                <td class="member-name">@item.NameTh
+                                    <p class="member-sub">@genderText · @monthText · สมัคร @joined</p>
+                                </td>
+                                <td class="member-muted">@item.Contact</td>
+                                <td>
+                                    <div class="staff-acts">
+                                        @if (showNew == false)
+                                        {
+                                            <a class="btn btn--row" href="/Admin/Members?edit=@item.Code">แก้ไข</a>
+                                        }
+                                        <form method="post" action="/Admin/Members/Delete">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="code" value="@item.Code" />
+                                            <button type="submit" class="btn btn--row btn--danger">ลบ</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

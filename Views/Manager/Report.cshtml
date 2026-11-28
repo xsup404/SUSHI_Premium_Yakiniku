@@ -1,0 +1,173 @@
+@*
+    รายงานยอดขายของผู้จัดการ ตามช่วงวันที่ที่เลือก
+    ปุ่มด้านบนดาวน์โหลดไฟล์รายวัน รายอาหาร หรือรายบิล ของช่วงเดียวกัน
+*@
+@model ManagerReport
+@using SUSHI_Premium_Yakiniku.Controllers
+@{
+    string Iso(DateTime day)
+    {
+        string monthText = day.Month.ToString();
+        if (monthText.Length == 1)
+        {
+            monthText = "0" + monthText;
+        }
+        string dayText = day.Day.ToString();
+        if (dayText.Length == 1)
+        {
+            dayText = "0" + dayText;
+        }
+        return day.Year.ToString() + "-" + monthText + "-" + dayText;
+    }
+    ViewData["Title"] = "รายงาน";
+    string fromValue = Iso(Model.From);
+    string toValue = Iso(Model.To);
+    string q = "from=" + fromValue + "&to=" + toValue;
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head bill-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>รายงานยอดขาย</h1>
+        </div>
+        @* ดาวน์โหลดรายวัน รายอาหาร หรือรายบิล ของช่วงที่เลือก *@
+        <div class="acct-exports">
+            <a class="btn" href="/Manager/Export?kind=days&@q">CSV รายวัน</a>
+            <a class="btn" href="/Manager/Export?kind=food&@q">CSV อาหาร</a>
+            <a class="btn btn--fill" href="/Manager/Export?kind=bills&@q">CSV บิล</a>
+        </div>
+    </header>
+    <partial name="_Nav" />
+
+    <form method="get" action="/Manager/Report" class="acct-filter">
+        <label>วันเริ่มต้น
+            <input type="date" name="from" value="@fromValue" class="field-line" />
+        </label>
+        <label>วันสิ้นสุด
+            <input type="date" name="to" value="@toValue" class="field-line" />
+        </label>
+        <button type="submit" class="btn btn--fill">ดูช่วงนี้</button>
+    </form>
+    <p class="dash-lead">ช่วง @Model.From.ToString("d MMM yyyy") – @Model.To.ToString("d MMM yyyy")</p>
+
+    <div class="dash-stats">
+        <article class="dash-stat">
+            <p>ยอดสุทธิ</p>
+            <strong>@Model.Net.ToString("N2")</strong>
+            <span>@Model.NetCount บิล</span>
+        </article>
+        <article class="dash-stat">
+            <p>ยอดบิลยกเลิก</p>
+            <strong>@Model.CancelAmount.ToString("N2")</strong>
+            <span>@Model.CancelCount ใบ ไม่หักจากยอดสุทธิ</span>
+        </article>
+        <article class="dash-stat">
+            <p>บุฟเฟต์</p>
+            <strong>@Model.Buffet.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+        <article class="dash-stat">
+            <p>อาลาคาร์ต</p>
+            <strong>@Model.Ala.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+    </div>
+    <div class="dash-stats dash-stats--sub">
+        <article class="dash-stat">
+            <p>เงินสด</p>
+            <strong>@Model.Cash.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+        <article class="dash-stat">
+            <p>พร้อมเพย์</p>
+            <strong>@Model.Prompt.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+        <article class="dash-stat">
+            <p>บัตรเครดิต</p>
+            <strong>@Model.Card.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+        <article class="dash-stat">
+            <p>โอนเงิน</p>
+            <strong>@Model.Transfer.ToString("N2")</strong>
+            <span>บาท</span>
+        </article>
+    </div>
+    @if (Model.PaySum == Model.Net)
+    {
+        <p class="acct-check">ผลรวมช่องทางเท่ากับยอดสุทธิ</p>
+    }
+    else
+    {
+        <p class="acct-check acct-check--gap">ผลรวมช่องทาง @Model.PaySum.ToString("N2") ไม่เท่ากับยอดสุทธิ @Model.Net.ToString("N2")</p>
+    }
+
+    <section class="acct-section">
+        <h2>รายวัน</h2>
+        <div class="member-panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>วัน</th>
+                        <th>บิลสุทธิ</th>
+                        <th>ยอดสุทธิ</th>
+                        <th>ยกเลิก</th>
+                        <th>บุฟเฟต์</th>
+                        <th>อาลาคาร์ต</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (PeriodMoney day in Model.Days)
+                    {
+                        if (day.NetCount > 0 || day.CancelCount > 0)
+                        {
+                            <tr>
+                                <td>@day.Start.ToString("d MMM")</td>
+                                <td>@day.NetCount</td>
+                                <td>@day.Net.ToString("N2")</td>
+                                <td>@day.CancelAmount.ToString("N2")</td>
+                                <td>@day.Buffet.ToString("N2")</td>
+                                <td>@day.Ala.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="acct-section">
+        <h2>ยอดขายแยกอาหาร</h2>
+        <p class="dash-lead">จากบิลที่ไม่ยกเลิก ไม่รวมรายการฟรี</p>
+        @if (Model.Foods.Count == 0)
+        {
+            <p class="dash-empty">ไม่มีรายการอาหารในช่วงนี้</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>อาหาร</th>
+                            <th>จำนวน</th>
+                            <th>ยอด</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (FoodSale food in Model.Foods)
+                        {
+                            <tr>
+                                <td>@food.NameTh</td>
+                                <td>@food.Qty</td>
+                                <td>@food.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

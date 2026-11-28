@@ -1,0 +1,247 @@
+@*
+    พนักงานเห็นผังโต๊ะที่ว่างกับที่นั่งอยู่
+    กดโต๊ะว่างแล้วกรอกจำนวนคนกับว่ากินบุฟเฟต์หรือสั่งรายจาน เพื่อเปิดรอบใหม่
+*@
+@model List<ShopTable>
+@{
+    ViewData["Title"] = "โต๊ะ";
+    List<OpenTable> opens = ViewBag.Opens;
+    List<Buffet> buffets = ViewBag.Buffets;
+    List<Member> members = ViewBag.Members;
+    int sitMinutes = ViewBag.SitMinutes;
+    int picked = 0;
+    if (ViewBag.Pick != null)
+    {
+        picked = ViewBag.Pick;
+    }
+    ShopTable pickedTable = new ShopTable();
+    OpenTable pickedOpen = new OpenTable();
+    bool foundPick = false;
+    bool pickOpen = false;
+    foreach (ShopTable table in Model)
+    {
+        if (table.Id == picked)
+        {
+            pickedTable = table;
+            foundPick = true;
+        }
+    }
+    if (foundPick == true)
+    {
+        foreach (OpenTable item in opens)
+        {
+            if (pickedTable.OpenId != null && item.Id == pickedTable.OpenId)
+            {
+                pickedOpen = item;
+                pickOpen = true;
+            }
+        }
+    }
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head">
+        <p>หน้าบ้าน</p>
+        <h1>โต๊ะ</h1>
+    </header>
+
+    @if ((foundPick == false || pickOpen == true) && ViewBag.Error is string pageError && pageError != "")
+    {
+        <p class="mt-4 text-sm text-crimson">@pageError</p>
+    }
+
+    @if (foundPick == true && pickOpen == false)
+    {
+        <div class="table-pop">
+            <a class="table-pop__shade" href="/Staff/Tables" aria-label="ปิด"></a>
+            @* เปิดโต๊ะ เลือกจำนวนคนและบุฟเฟต์หรืออาลาคาร์ต *@
+            <form method="post" action="/Staff/Tables" class="member-panel member-edit table-pop__box">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tableId" value="@pickedTable.Id" />
+            <p class="table-detail__title">เปิดโต๊ะ @pickedTable.Id</p>
+            <p class="table-detail__note">บุฟเฟต์จำกัด @sitMinutes นาที อาลาคาร์ตไม่จำกัดเวลา</p>
+            @if (ViewBag.Error is string formError && formError != "")
+            {
+                <p class="text-sm text-crimson">@formError</p>
+            }
+            <label>ผู้ใหญ่
+                <input name="adults" type="number" value="1" min="1" class="field-line" />
+            </label>
+            <label>เด็ก
+                <input name="children" type="number" value="0" min="0" class="field-line" />
+            </label>
+            <label>แบบนั่ง
+                <select name="sitType" class="field-line">
+                    <option value="Buffet">บุฟเฟต์</option>
+                    <option value="AlaCarte">อาลาคาร์ต</option>
+                </select>
+            </label>
+            <label>รหัสสมาชิก ถ้ามี
+                <input name="memberCode" class="field-line" />
+            </label>
+            <label>แพ็กเกจบุฟเฟต์
+                <select name="buffetPrice" class="field-line">
+                    <option value="0">ไม่ใช้บุฟเฟต์</option>
+                    @foreach (Buffet buffet in buffets)
+                    {
+                        <option value="@buffet.Price">@buffet.NameTh · @buffet.Price บาท</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="btn btn--fill">เปิดโต๊ะ</button>
+            <a class="btn" href="/Staff/Tables">ปิด</a>
+            </form>
+        </div>
+    }
+
+    @if (foundPick == true && pickOpen == true)
+    {
+        string kind = "อาลาคาร์ต";
+        string pack = "";
+        string timeText = "ไม่จำกัดเวลา";
+        if (pickedOpen.SitType == "Buffet")
+        {
+            kind = "บุฟเฟต์";
+            foreach (Buffet buffet in buffets)
+            {
+                if (pickedOpen.BuffetPrice != null && buffet.Price == pickedOpen.BuffetPrice)
+                {
+                    pack = buffet.NameTh;
+                }
+            }
+            int limit = pickedOpen.SitMinutes + pickedOpen.MoreMinutes;
+            DateTime end = pickedOpen.StartedAt.AddMinutes(limit);
+            TimeSpan span = end - DateTime.Now;
+            int minutesLeft = (int)span.TotalMinutes;
+            timeText = "เหลือ " + minutesLeft + " นาที";
+            if (minutesLeft < 0)
+            {
+                int over = 0 - minutesLeft;
+                timeText = "เกิน " + over + " นาที";
+            }
+            else if (minutesLeft <= pickedOpen.StopOrderAt)
+            {
+                timeText = "เหลือ " + minutesLeft + " นาที · งดสั่ง";
+            }
+        }
+        <div class="member-panel table-detail">
+            <p class="table-detail__title">โต๊ะ @pickedTable.Id · @kind</p>
+            @if (pack != "")
+            {
+                <p class="table-detail__pack">@pack</p>
+            }
+            <p>ผู้ใหญ่ @pickedOpen.Adults · เด็ก @pickedOpen.Children</p>
+            <p>@timeText</p>
+            @{
+                string pickedMember = "";
+                if (pickedOpen.MemberCode != null && pickedOpen.MemberCode != "")
+                {
+                    pickedMember = pickedOpen.MemberCode;
+                    foreach (Member member in members)
+                    {
+                        if (member.Code == pickedOpen.MemberCode)
+                        {
+                            pickedMember = member.NameTh;
+                        }
+                    }
+                }
+            }
+            @if (pickedMember != "")
+            {
+                <p>สมาชิก @pickedMember</p>
+            }
+            @if (pickedOpen.AskBill == true)
+            {
+                <p class="ask-flag">ขอเช็คบิล</p>
+            }
+            <p class="table-detail__note">เปิดเมื่อ @pickedOpen.StartedAt.ToString("dd/MM HH:mm")</p>
+            <a class="btn" href="/Staff/Tables">ปิด</a>
+        </div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <p class="mt-8 text-sm text-pearl/50">ยังไม่มีโต๊ะในร้าน</p>
+    }
+    else
+    {
+        <div class="table-floor">
+            @foreach (ShopTable table in Model)
+            {
+                OpenTable open = new OpenTable();
+                bool opened = false;
+                foreach (OpenTable item in opens)
+                {
+                    if (table.OpenId != null && item.Id == table.OpenId)
+                    {
+                        open = item;
+                        opened = true;
+                    }
+                }
+                string pickedClass = "";
+                if (table.Id == picked)
+                {
+                    pickedClass = " is-on";
+                }
+                if (opened == false)
+                {
+                    string emptyClass = "table-card table-card--empty" + pickedClass;
+                    <a class="@emptyClass" href="/Staff/Tables?pick=@table.Id">
+                        <p class="table-card__no">@table.Id</p>
+                        <p class="table-card__state">ว่าง · กดเปิด</p>
+                    </a>
+                }
+                else
+                {
+                    string kind = "อาลาคาร์ต";
+                    string pack = "";
+                    string timeText = "ไม่จำกัดเวลา";
+                    string tone = "table-card table-card--alacarte";
+                    if (open.SitType == "Buffet")
+                    {
+                        kind = "บุฟเฟต์";
+                        foreach (Buffet buffet in buffets)
+                        {
+                            if (open.BuffetPrice != null && buffet.Price == open.BuffetPrice)
+                            {
+                                pack = buffet.NameTh;
+                            }
+                        }
+                        int limit = open.SitMinutes + open.MoreMinutes;
+                        DateTime end = open.StartedAt.AddMinutes(limit);
+                        TimeSpan span = end - DateTime.Now;
+                        int minutesLeft = (int)span.TotalMinutes;
+                        timeText = "เหลือ " + minutesLeft + " นาที";
+                        tone = "table-card table-card--ok";
+                        if (minutesLeft < 0)
+                        {
+                            int over = 0 - minutesLeft;
+                            timeText = "เกิน " + over + " นาที";
+                            tone = "table-card table-card--over";
+                        }
+                        else if (minutesLeft <= open.StopOrderAt)
+                        {
+                            timeText = "เหลือ " + minutesLeft + " นาที · งดสั่ง";
+                            tone = "table-card table-card--soon";
+                        }
+                    }
+                    string cardClass = tone + pickedClass;
+                    <a class="@cardClass" href="/Staff/Tables?pick=@table.Id">
+                        <p class="table-card__no">@table.Id</p>
+                        <p class="table-card__kind">@kind</p>
+                        @if (pack != "")
+                        {
+                            <p class="table-card__pack">@pack</p>
+                        }
+                        <p class="table-card__meta">ผู้ใหญ่ @open.Adults · เด็ก @open.Children</p>
+                        @if (open.AskBill == true)
+                        {
+                            <p class="table-card__pack">ขอเช็คบิล</p>
+                        }
+                        <p class="table-card__time">@timeText</p>
+                    </a>
+                }
+            }
+        </div>
+    }
+</div>

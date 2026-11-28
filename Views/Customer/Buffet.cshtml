@@ -1,0 +1,178 @@
+@* เมนูบุฟเฟต์ของโต๊ะนี้ กดจานแล้วไปยืนยันก่อน ของจะเข้าครัว *@
+@model List<Food>
+@{
+    ViewData["Title"] = "บุฟเฟต์";
+    string code = ViewBag.Code;
+    OpenTable current = ViewBag.Current;
+    Buffet tier = ViewBag.Tier;
+    bool foundTier = ViewBag.FoundTier;
+    List<Food> foods = Model;
+    if (foods == null)
+    {
+        foods = new List<Food>();
+    }
+    List<CartLine> picks = ViewBag.Picks;
+    if (picks == null)
+    {
+        picks = new List<CartLine>();
+    }
+    string[] categories = new string[] { "ซูชิ", "ซาชิมิ", "ยากินิกุ", "ซีฟู้ด", "ของหวาน", "เครื่องดื่ม" };
+}
+
+<div class="phone-stage">
+    <div class="phone">
+        <div class="phone__top">
+            <a href="/Customer/Scan">กลับ</a>
+            <div class="phone__end">
+                @if (current != null && current.Id != Guid.Empty)
+                {
+                    <a class="phone__icon" href="/Customer/History?code=@current.QrCode" aria-label="ประวัติ">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                            <path d="M4 4.5V9h4.5" />
+                            <path d="M12 8v4.2l2.6 1.6" />
+                        </svg>
+                    </a>
+                    <span class="phone__chip">โต๊ะ @current.TableId</span>
+                }
+                else
+                {
+                    <span class="phone__chip">บุฟเฟต์</span>
+                }
+            </div>
+        </div>
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="phone__error">@error</p>
+        }
+        <div class="phone__pad">
+            @if (current == null || current.Id == Guid.Empty)
+            {
+                <p class="phone__lead">เปิดจากคิวอาร์ของโต๊ะที่นั่งอยู่</p>
+                <a class="btn btn--fill" href="/Customer/Scan">ไปหน้าสแกน</a>
+            }
+            else if (current.SitType != "Buffet")
+            {
+                <p class="phone__kicker">อาลาคาร์ต</p>
+                <h1>โต๊ะนี้สั่งตามเมนู</h1>
+                <p class="phone__lead">สแกนโต๊ะอาลาคาร์ตจะเปิดหน้าสั่งอาหาร</p>
+                <a class="btn btn--fill" href="/Customer/Order?code=@code">ไปหน้าเมนู</a>
+            }
+            else if (foundTier == false || tier == null)
+            {
+                <p class="phone__kicker">บุฟเฟต์</p>
+                <h1>ยังไม่พบแพ็กเกจ</h1>
+                <p class="phone__lead">ให้พนักงานเลือกประเภทบุฟเฟต์ตอนเปิดโต๊ะ</p>
+            }
+            else
+            {
+                <p class="phone__kicker">บุฟเฟต์ · @tier.Price.ToString("N0") บาท/ท่าน</p>
+                <h1>@tier.NameTh</h1>
+                <p class="phone__lead">@tier.HeadlineTh</p>
+                <p class="phone__lead">ผู้ใหญ่ @current.Adults · เด็ก @current.Children · นั่งได้ @current.SitMinutes นาที · กด + เพื่อสั่ง</p>
+                <partial name="_TableAsk" />
+                @foreach (string category in categories)
+                {
+                    bool hasCategory = false;
+                    foreach (Food food in foods)
+                    {
+                        if (food.Category == category)
+                        {
+                            hasCategory = true;
+                        }
+                    }
+                    if (hasCategory)
+                    {
+                        <h2 class="phone__cat">@category</h2>
+                        foreach (Food food in foods)
+                        {
+                            if (food.Category == category)
+                            {
+                                int pendingQty = 0;
+                                foreach (CartLine pick in picks)
+                                {
+                                    if (pick.FoodId == food.Id)
+                                    {
+                                        pendingQty = pick.Quantity;
+                                    }
+                                }
+                                <article class="phone-dish" id="food-@food.Id">
+                                    @if (food.ImageUrl != "")
+                                    {
+                                        <img src="@food.ImageUrl" alt="@food.NameTh" />
+                                    }
+                                    <div class="phone-dish__body">
+                                        <p class="dish__name">@food.NameTh</p>
+                                        @if (food.IsEmpty == true)
+                                        {
+                                            <p class="dish__price">หมด</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="dish__price">รวมในบุฟเฟต์</p>
+                                        }
+                                    </div>
+                                    <form method="post" action="/Customer/Order/Tap" class="phone-dish__order">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="code" value="@current.QrCode" />
+                                        <input type="hidden" name="foodId" value="@food.Id" />
+                                        <div class="stepper">
+                                            @if (pendingQty < 1)
+                                            {
+                                                <button type="button" class="stepper__btn" disabled aria-label="ลดจำนวน">−</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="stepper__btn" name="step" value="-1" aria-label="ลดจำนวน">−</button>
+                                            }
+                                            <span class="stepper__num">@pendingQty</span>
+                                            @if (food.IsEmpty == true)
+                                            {
+                                                <button type="button" class="stepper__btn" disabled aria-label="หมด">+</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="stepper__btn" name="step" value="1" aria-label="เพิ่มจำนวน">+</button>
+                                            }
+                                        </div>
+                                    </form>
+                                </article>
+                            }
+                        }
+                    }
+                }
+            }
+        </div>
+        @if (current != null && current.SitType == "Buffet" && foundTier == true)
+        {
+            <div class="phone__bill">
+                @if (ViewBag.Added is string addedNote && addedNote != "")
+                {
+                    <p class="phone__sum">@addedNote</p>
+                }
+                else if (picks.Count == 0)
+                {
+                    <p class="phone__sum">ยังไม่ได้เลือก กด + ที่เมนู</p>
+                }
+                else
+                {
+                    <p class="phone__sum">
+                        @{
+                            bool firstPick = true;
+                        }
+                        @foreach (CartLine pick in picks)
+                        {
+                            if (firstPick == false)
+                            {
+                                <span> · </span>
+                            }
+                            firstPick = false;
+                            <span>@pick.NameTh @pick.Quantity</span>
+                        }
+                    </p>
+                    <a class="btn btn--fill" href="/Customer/Confirm?code=@current.QrCode">ยืนยัน</a>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,111 @@
+@* ครัวสลับว่าเมนูนี้ยังขายหรือหมดแล้ว ไม่ได้ลบเมนูออกจากร้าน *@
+@model List<Food>
+@{
+    ViewData["Title"] = "แจ้งเมนูหมด";
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head chef-head">
+        <div class="chef-head__titles">
+            <a class="ops-chef__back" href="/Kitchen/KDS" aria-label="กลับหน้าครัว">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 6L9 12l6 6" />
+                    <path d="M9 12h11" />
+                </svg>
+            </a>
+            <h1>แจ้งเมนูหมด</h1>
+        </div>
+        <div class="chef-head__tools">
+            <a class="ops-chef__empty is-on" href="/Kitchen/SoldOut" aria-label="แจ้งหมด">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z" />
+                    <path d="M7.2 16.8l9.6-9.6" />
+                </svg>
+            </a>
+            <a class="ops-chef__clock" href="/Kitchen/History" aria-label="ประวัติ">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                    <path d="M4 4.5V9h4.5" />
+                    <path d="M12 8v4.2l2.6 1.6" />
+                </svg>
+            </a>
+        </div>
+    </header>
+
+    <p class="mt-6 text-sm text-pearl/70">กดแจ้งหมดแล้ว ลูกค้าจะสั่งเมนูนั้นไม่ได้ ถ้ามีของแล้วกดมีแล้ว</p>
+
+    @{
+        int selling = 0;
+        foreach (Food food in Model)
+        {
+            if (food.IsStop == false)
+            {
+                selling = selling + 1;
+            }
+        }
+    }
+
+    @if (selling == 0)
+    {
+        <p class="mt-8 text-sm text-pearl/50">ยังไม่มีเมนูที่ขาย</p>
+    }
+    else
+    {
+        <div class="member-panel">
+            <table class="chef-table">
+                <colgroup>
+                    <col class="chef-col-id" />
+                    <col />
+                    <col class="chef-col-status" />
+                    <col class="chef-col-act" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>หมวด</th>
+                        <th>อาหาร</th>
+                        <th>สถานะ</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (Food food in Model)
+                    {
+                        if (food.IsStop == false)
+                        {
+                            <tr>
+                                <td class="member-muted">@food.Category</td>
+                                <td>
+                                    <p class="member-name">@food.NameTh</p>
+                                </td>
+                                @if (food.IsEmpty == true)
+                                {
+                                    <td class="member-muted">หมดแล้ว</td>
+                                    <td>
+                                        <form method="post" action="/Kitchen/SoldOut">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@food.Id" />
+                                            <input type="hidden" name="turn" value="off" />
+                                            <button type="submit" class="btn btn--row">มีแล้ว</button>
+                                        </form>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td class="member-muted">ขายอยู่</td>
+                                    <td>
+                                        <form method="post" action="/Kitchen/SoldOut">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@food.Id" />
+                                            <input type="hidden" name="turn" value="on" />
+                                            <button type="submit" class="btn btn--fill btn--row">แจ้งหมด</button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

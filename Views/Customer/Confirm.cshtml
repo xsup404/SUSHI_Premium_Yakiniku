@@ -1,0 +1,125 @@
+@* ให้เช็กตะกร้าอีกรอบ กดยืนยันแล้วจานเหล่านี้จะกลายเป็นตั๋วในครัว *@
+@model List<Food>
+@{
+    ViewData["Title"] = "ยืนยันรายการ";
+    string code = ViewBag.Code;
+    OpenTable current = ViewBag.Current;
+    List<CartLine> picks = ViewBag.Picks;
+    if (picks == null)
+    {
+        picks = new List<CartLine>();
+    }
+    decimal total = 0;
+    bool buffetTable = false;
+    if (current != null && current.SitType == "Buffet")
+    {
+        buffetTable = true;
+    }
+    string back = "/Customer/Order?code=" + code;
+    if (buffetTable == true)
+    {
+        back = "/Customer/Buffet?code=" + code;
+    }
+}
+
+<div class="phone-stage">
+    <div class="phone">
+        <div class="phone__top">
+            <a href="@back">กลับ</a>
+            @if (current != null && current.Id != Guid.Empty)
+            {
+                <span class="phone__chip">โต๊ะ @current.TableId</span>
+            }
+            else
+            {
+                <span class="phone__chip">ยืนยันรายการ</span>
+            }
+        </div>
+        <div class="phone__pad">
+            <p class="phone__kicker">ตรวจก่อนส่งครัว</p>
+            <h1>ยืนยันรายการ</h1>
+
+            @if (current == null || current.Id == Guid.Empty)
+            {
+                <p class="phone__lead">เปิดเมนูจากคิวอาร์ของโต๊ะที่นั่งอยู่</p>
+                <a class="btn btn--fill" href="/Customer/Scan">ไปหน้าสแกน</a>
+            }
+            else if (picks.Count == 0)
+            {
+                <p class="phone__lead">ยังไม่ได้เลือกเมนู</p>
+                <a class="btn btn--fill" href="@back">กลับไปเลือก</a>
+            }
+            else
+            {
+                foreach (CartLine pick in picks)
+                {
+                    decimal price = 0;
+                    bool included = false;
+                    bool gone = false;
+                    foreach (Food food in Model)
+                    {
+                        if (food.Id == pick.FoodId)
+                        {
+                            price = food.SinglePrice;
+                            if (food.IsEmpty == true)
+                            {
+                                gone = true;
+                            }
+                            if (buffetTable == true && current.BuffetPrice != null && food.BuffetFrom != null && food.BuffetFrom <= current.BuffetPrice)
+                            {
+                                included = true;
+                                price = 0;
+                            }
+                        }
+                    }
+                    decimal lineTotal = price * pick.Quantity;
+                    if (gone == false)
+                    {
+                        total = total + lineTotal;
+                    }
+                    <div class="phone-check">
+                        <div>
+                            <p class="phone-check__name">@pick.NameTh</p>
+                            @if (gone == true)
+                            {
+                                <p class="phone-check__meta">หมด</p>
+                            }
+                            else if (included == true)
+                            {
+                                <p class="phone-check__meta">@pick.Quantity · รวมในบุฟเฟต์</p>
+                            }
+                            else
+                            {
+                                <p class="phone-check__meta">@pick.Quantity × @price.ToString("N0") บาท</p>
+                            }
+                        </div>
+                        @if (included == false && gone == false)
+                        {
+                            <p class="phone-check__sum">@lineTotal.ToString("N0")</p>
+                        }
+                    </div>
+                }
+                @if (buffetTable == true && total == 0)
+                {
+                    <div class="phone-total">
+                        <span>ค่าอาหาร</span>
+                        <span>รวมในบุฟเฟต์</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="phone-total">
+                        <span>รวม</span>
+                        <span>@total.ToString("N0") บาท</span>
+                    </div>
+                }
+                <form method="post" action="/Customer/Order/Add">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="code" value="@code" />
+                    <button type="submit" class="btn btn--fill btn--wide">ยืนยัน</button>
+                </form>
+                <a class="btn btn--wide" href="@back">กลับ</a>
+            }
+        </div>
+    </div>
+</div>

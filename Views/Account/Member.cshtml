@@ -1,0 +1,41 @@
+@* บัตรของสมาชิกที่ล็อกอินอยู่ หน้านี้เปิดได้เฉพาะลูกค้า *@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "บัตรสมาชิก";
+    string monthTh = Model.BirthMonthLabel;
+    if (monthTh == "")
+    {
+        monthTh = "-";
+    }
+}
+<div class="min-h-screen flex items-center justify-center px-6 py-20">
+    <div class="w-full max-w-[460px]">
+        <h1 class="font-display font-light text-4xl text-center">บัตรสมาชิก</h1>
+        <div class="relative mt-10 aspect-[1.618/1] border border-champagne/25 overflow-hidden">
+            <div class="absolute inset-0" style="background:
+                linear-gradient(135deg, rgba(212,175,55,0.07) 0%, transparent 42%),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 7px),
+                #141414;"></div>
+            <div class="relative h-full px-8 py-7 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="font-display text-2xl text-champagne/90">S</span>
+                    <span class="text-[10px] tracking-[0.28em] text-pearl/35">SUSHI PREMIUM</span>
+                </div>
+                <div>
+                    <p class="font-display font-light text-4xl tracking-[0.18em] text-pearl">@Model.Code</p>
+                    <p class="font-display text-xl text-pearl/80 mt-3">@Model.NameTh</p>
+                    <p class="mt-1 text-[11px] tracking-[0.14em] text-pearl/40">@monthTh · @Model.Gender</p>
+                </div>
+            </div>
+        </div>
+        <p class="mt-6 text-center text-xs text-pearl/35 leading-relaxed">โชว์รหัสตอนคิดเงิน</p>
+        <p class="mt-8 text-center text-sm">
+            <a asp-controller="Home" asp-action="Index" class="link-quiet inline-flex items-center gap-2">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                กลับหน้าแรก
+            </a>
+            <span class="text-pearl/25 mx-3">·</span>
+            <a asp-controller="Account" asp-action="Logout" class="link-quiet">ออกจากระบบ</a>
+        </p>
+    </div>
+</div>

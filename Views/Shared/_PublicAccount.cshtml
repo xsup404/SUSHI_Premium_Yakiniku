@@ -1,0 +1,70 @@
+@*
+    ปุ่มมุมขวาบน
+    ถ้ายังไม่ล็อกอินจะชวนให้เข้าสู่ระบบ ถ้าเข้าแล้วจะโชว์ชื่อและพาไปหน้าของบทบาทนั้น
+*@
+@{
+    string role = "";
+    if (User.FindFirst(System.Security.Claims.ClaimTypes.Role) != null)
+    {
+        role = User.FindFirst(System.Security.Claims.ClaimTypes.Role).Value;
+    }
+    string memberCode = "";
+    if (User.FindFirst("member_code") != null)
+    {
+        memberCode = User.FindFirst("member_code").Value;
+    }
+    string opsHref = "";
+    if (role == "Staff")
+    {
+        opsHref = "/Staff/Tables";
+    }
+    else if (role == "Cashier")
+    {
+        opsHref = "/Cashier/Checkout";
+    }
+    else if (role == "Kitchen")
+    {
+        opsHref = "/Kitchen/KDS";
+    }
+    else if (role == "Manager")
+    {
+        opsHref = "/Manager/Dashboard";
+    }
+    else if (role == "Admin")
+    {
+        opsHref = "/Admin/Menu";
+    }
+    else if (role == "Accountant")
+    {
+        opsHref = "/Accountant/Dashboard";
+    }
+    bool loggedIn = false;
+    if (User.Identity != null && User.Identity.IsAuthenticated == true)
+    {
+        loggedIn = true;
+    }
+}
+<div class="site-account">
+    @if (loggedIn == true && User.IsInRole("Customer"))
+    {
+        <a asp-controller="Account" asp-action="Member" class="site-account__who">
+            <span>@User.Identity.Name</span>
+            @if (memberCode != "")
+            {
+                <span class="site-account__code">@memberCode</span>
+            }
+        </a>
+        <a class="site-account__btn" asp-controller="Account" asp-action="Logout">ออกจากระบบ</a>
+    }
+    else if (loggedIn == true && opsHref != "")
+    {
+        <span class="site-account__who">@User.Identity.Name</span>
+        <a class="site-account__btn site-account__btn--fill" href="@opsHref">ไปหน้างาน</a>
+        <a class="site-account__btn" asp-controller="Account" asp-action="Logout">ออกจากระบบ</a>
+    }
+    else
+    {
+        <a class="site-account__btn" asp-controller="Account" asp-action="Login">เข้าสู่ระบบ</a>
+        <a class="site-account__btn site-account__btn--fill" asp-controller="Account" asp-action="Register">สมัครสมาชิก</a>
+    }
+</div>

@@ -1,0 +1,181 @@
+@*
+    รายละเอียดบิลหนึ่งใบ ทั้งจานที่สั่งและวิธีจ่าย
+    ปุ่มยกเลิกโชว์เมื่อบิลปิดวันนี้และยังไม่ถูกยกเลิก
+*@
+@model Bill
+@{
+    ViewData["Title"] = "รายละเอียดบิล";
+    List<Pay> pays = ViewBag.Pays;
+    List<OrderFood> lines = ViewBag.Lines;
+    string kind = "อาลาคาร์ต";
+    if (Model.BillType == "Buffet")
+    {
+        kind = "บุฟเฟต์";
+    }
+    string status = "ปกติ";
+    if (Model.IsCancel == true)
+    {
+        status = "ยกเลิก";
+    }
+    string note = "";
+    if (Model.TaxName != null)
+    {
+        note = Model.TaxName;
+    }
+    string closedBy = "ไม่มีบันทึก";
+    if (Model.ClosedBy != null && Model.ClosedBy != "")
+    {
+        closedBy = Model.ClosedBy;
+    }
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head bill-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>บิลโต๊ะ @Model.TableId</h1>
+        </div>
+        <a class="btn" href="/Manager/Bills">กลับ</a>
+    </header>
+    <partial name="_Nav" />
+
+    @if (TempData["Error"] != null)
+    {
+        <p class="mt-4 text-sm text-crimson">@TempData["Error"]</p>
+    }
+
+    <div class="dash-stats">
+        <article class="dash-stat">
+            <p>ยอด</p>
+            <strong>@Model.Total.ToString("N2")</strong>
+            <span>@status · @kind</span>
+        </article>
+        <article class="dash-stat">
+            <p>ปิดเมื่อ</p>
+            <strong>@Model.ClosedOn.ToString("HH:mm")</strong>
+            <span>@Model.ClosedOn.ToString("d MMM yyyy")</span>
+        </article>
+        <article class="dash-stat">
+            <p>ผู้ปิดบิล</p>
+            <strong>@closedBy</strong>
+            <span>ผู้ใหญ่ @Model.Adults · เด็ก @Model.Children</span>
+        </article>
+        <article class="dash-stat">
+            <p>หมายเหตุ/ส่วนลด</p>
+            <strong>@(note == "" ? "-" : note)</strong>
+            <span>ไม่ใช่ชื่อผู้เสียภาษี</span>
+        </article>
+    </div>
+
+    <section class="acct-section">
+        <h2>การชำระเงิน</h2>
+        @if (pays.Count == 0)
+        {
+            <p class="dash-empty">ไม่มีรายการจ่าย</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ช่องทาง</th>
+                            <th>ยอด</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Pay pay in pays)
+                        {
+                            string method = pay.Method;
+                            if (pay.Method == "Cash")
+                            {
+                                method = "เงินสด";
+                            }
+                            else if (pay.Method == "PromptPay")
+                            {
+                                method = "พร้อมเพย์";
+                            }
+                            else if (pay.Method == "CreditCard")
+                            {
+                                method = "บัตรเครดิต";
+                            }
+                            else if (pay.Method == "Transfer")
+                            {
+                                method = "โอนเงิน";
+                            }
+                            <tr>
+                                <td>@method</td>
+                                <td>@pay.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="acct-section">
+        <h2>รายการอาหาร</h2>
+        @if (lines.Count == 0)
+        {
+            <p class="dash-empty">ไม่มีรายการอาหาร</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ชื่อ</th>
+                            <th>จำนวน</th>
+                            <th>ราคา</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (OrderFood line in lines)
+                        {
+                            <tr>
+                                <td>@line.NameTh</td>
+                                <td>@line.Quantity</td>
+                                <td>@((line.PriceEach * line.Quantity).ToString("N2"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (Model.IsCancel == true)
+    {
+        <section class="acct-section">
+            <h2>การยกเลิก</h2>
+            <p class="dash-lead">
+                เหตุผล @Model.CancelWhy
+                @if (Model.CancelBy != null && Model.CancelBy != "")
+                {
+                    <span> · โดย @Model.CancelBy</span>
+                }
+                @if (Model.CancelOn != null)
+                {
+                    <span> · @Model.CancelOn.Value.ToString("d MMM HH:mm")</span>
+                }
+            </p>
+        </section>
+    }
+    else if (Model.ClosedOn.Date == DateTime.Today)
+    {
+        <section class="acct-section">
+            <h2>ยกเลิกบิลวันนี้</h2>
+            <form method="post" action="/Manager/CancelBill" class="acct-filter">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="openId" value="@Model.OpenId" />
+                <input type="hidden" name="back" value="bill:@Model.OpenId" />
+                <label>เหตุผล
+                    <input name="why" class="field-line" />
+                </label>
+                <button type="submit" class="btn btn--danger">ยกเลิกบิล</button>
+            </form>
+        </section>
+    }
+</div>

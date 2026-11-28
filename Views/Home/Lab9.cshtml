@@ -1,0 +1,19 @@
+@model CSI402.Model.Labstudent
+
+@{
+    Layout = "_LayoutDefault";
+}
+
+<form asp-action="Lab9" asp-controller="Home" method="post">
+    Student ID: <input type="text" asp-for="StdId" class="form-control" /><br />
+    Password: <input type="password" asp-for="StdPassword" class="form-control" /><br />
+    Name: <input type="text" asp-for="StdName" class="form-control" /><br />
+    Last Name: <input type="text" asp-for="StdLastname" class="form-control" /><br />
+    <button type="submit">Submit</button>
+    <a asp-action="Lab9_1" asp-controller="Home">View students</a>
+</form>
+
+@if (ViewBag.Status != null)
+{
+    <p>@ViewBag.Status</p>
+}

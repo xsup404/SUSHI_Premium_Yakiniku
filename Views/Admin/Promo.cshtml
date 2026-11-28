@@ -1,0 +1,63 @@
+@* กดแล้วสลับโปรโมชันระหว่างโชว์บนหน้าแรกกับซ่อนไว้ *@
+@model List<Promo>
+@{
+    ViewData["Title"] = "โปร";
+}
+
+<div>
+    <div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+        <header class="admin-head admin-head--tools">
+            <div>
+                <p>ตั้งค่า</p>
+                <h1>โปรโมชั่น</h1>
+            </div>
+            <partial name="_AdminNav" />
+        </header>
+        @if (Model.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีโปรโมชั่น</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ชื่อ</th>
+                            <th>เงื่อนไข</th>
+                            <th>สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Promo item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <p class="member-name">@item.TitleTh</p>
+                                    <p class="member-sub">@item.BadgeTh</p>
+                                </td>
+                                <td class="member-muted">@item.ConditionTh</td>
+                                <td>
+                                    <form method="post" action="/Admin/Promo">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        @if (item.Active == true)
+                                        {
+                                            <input type="hidden" name="turn" value="off" />
+                                            <button type="submit" class="btn btn--row">เปิด · กดเพื่อปิด</button>
+                                        }
+                                        else
+                                        {
+                                            <input type="hidden" name="turn" value="on" />
+                                            <button type="submit" class="btn btn--row">ปิด · กดเพื่อเปิด</button>
+                                        }
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

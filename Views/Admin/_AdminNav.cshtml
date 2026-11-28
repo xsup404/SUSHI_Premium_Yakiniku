@@ -1,0 +1,40 @@
+@* เมนูย่อยของแอดมิน มีเมนูอาหาร ร้าน โปรโมชัน สมาชิก และพนักงาน *@
+@{
+    string action = "";
+    if (ViewContext.RouteData.Values["action"] != null)
+    {
+        action = ViewContext.RouteData.Values["action"].ToString();
+    }
+    string menuOn = "";
+    string storeOn = "";
+    string promoOn = "";
+    string usersOn = "";
+    string membersOn = "";
+    if (action == "Menu")
+    {
+        menuOn = "is-on";
+    }
+    else if (action == "Store")
+    {
+        storeOn = "is-on";
+    }
+    else if (action == "Promo")
+    {
+        promoOn = "is-on";
+    }
+    else if (action == "Users")
+    {
+        usersOn = "is-on";
+    }
+    else if (action == "Members")
+    {
+        membersOn = "is-on";
+    }
+}
+<nav class="admin-pills" aria-label="ตั้งค่า">
+    <a class="@menuOn" href="/Admin/Menu">เมนู</a>
+    <a class="@storeOn" href="/Admin/Store">ร้าน</a>
+    <a class="@promoOn" href="/Admin/Promo">โปร</a>
+    <a class="@usersOn" href="/Admin/Users">พนักงาน</a>
+    <a class="@membersOn" href="/Admin/Members">ผู้สมัคร</a>
+</nav>

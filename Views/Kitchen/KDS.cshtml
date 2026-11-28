@@ -1,0 +1,120 @@
+@* จอครัว กดตั๋วแล้วสถานะเดินไปขั้นถัดไป จนถึงเสิร์ฟแล้ว *@
+@model List<ToKitchen>
+@{
+    ViewData["Title"] = "ครัว";
+    List<OrderFood> lines = ViewBag.Lines;
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head chef-head">
+        <div class="chef-head__titles">
+            <p>ครัว</p>
+            <h1>รายการอาหาร</h1>
+        </div>
+        <div class="chef-head__tools">
+            <a class="ops-chef__empty" href="/Kitchen/SoldOut" aria-label="แจ้งหมด">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z" />
+                    <path d="M7.2 16.8l9.6-9.6" />
+                </svg>
+            </a>
+            <a class="ops-chef__clock" href="/Kitchen/History" aria-label="ประวัติ">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                    <path d="M4 4.5V9h4.5" />
+                    <path d="M12 8v4.2l2.6 1.6" />
+                </svg>
+            </a>
+        </div>
+    </header>
+
+    @{
+        int waiting = 0;
+        foreach (ToKitchen ticket in Model)
+        {
+            if (ticket.Status != "Served" && ticket.Status != "Cancelled")
+            {
+                waiting = waiting + 1;
+            }
+        }
+    }
+
+    @if (waiting == 0)
+    {
+        <p class="mt-8 text-sm text-pearl/50">ยังไม่มีรายการที่ต้องทำ</p>
+    }
+    else
+    {
+        <div class="member-panel">
+            <table class="chef-table">
+                <colgroup>
+                    <col class="chef-col-id" />
+                    <col />
+                    <col class="chef-col-status" />
+                    <col class="chef-col-act" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>โต๊ะ</th>
+                        <th>อาหาร</th>
+                        <th>สถานะ</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (ToKitchen ticket in Model)
+                    {
+                        if (ticket.Status != "Served" && ticket.Status != "Cancelled")
+                        {
+                            <tr>
+                                <td class="member-code">@ticket.TableId</td>
+                                <td>
+                                    @foreach (OrderFood line in lines)
+                                    {
+                                        if (line.KitchenId == ticket.Id)
+                                        {
+                                            <p class="member-name">@line.NameTh × @line.Quantity</p>
+                                        }
+                                    }
+                                </td>
+                                <td class="member-muted">
+                                    @{
+                                        string status = ticket.Status;
+                                        if (status == "Pending")
+                                        {
+                                            status = "รอทำ";
+                                        }
+                                        else if (status == "Cooking")
+                                        {
+                                            status = "กำลังทำ";
+                                        }
+                                        else if (status == "Ready")
+                                        {
+                                            status = "พร้อมเสิร์ฟ";
+                                        }
+                                        else if (status == "Served")
+                                        {
+                                            status = "เสิร์ฟแล้ว";
+                                        }
+                                        else if (status == "Cancelled")
+                                        {
+                                            status = "ยกเลิก";
+                                        }
+                                    }
+                                    @status
+                                </td>
+                                <td>
+                                    <form method="post" action="/Kitchen/KDS">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@ticket.Id" />
+                                        <button type="submit" class="btn btn--fill btn--row">เสิร์ฟแล้ว</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

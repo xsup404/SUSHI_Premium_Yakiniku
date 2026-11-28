@@ -1,0 +1,50 @@
+@* ล็อกอินแล้วแต่บทบาทนี้เปิดหน้านี้ไม่ได้ ระบบพามาที่นี่แทน *@
+@{
+    ViewData["Title"] = "ไม่มีสิทธิ์";
+    string back = "/Account/Login";
+    string backName = "เข้าสู่ระบบ";
+    if (User.Identity != null && User.Identity.IsAuthenticated == true)
+    {
+        if (User.IsInRole("Staff") == true)
+        {
+            back = "/Staff/Tables";
+            backName = "กลับหน้าโต๊ะ";
+        }
+        else if (User.IsInRole("Cashier") == true)
+        {
+            back = "/Cashier/Checkout";
+            backName = "กลับหน้าบิล";
+        }
+        else if (User.IsInRole("Kitchen") == true)
+        {
+            back = "/Kitchen/KDS";
+            backName = "กลับหน้าครัว";
+        }
+        else if (User.IsInRole("Manager") == true)
+        {
+            back = "/Manager/Dashboard";
+            backName = "กลับภาพรวม";
+        }
+        else if (User.IsInRole("Admin") == true)
+        {
+            back = "/Admin/Menu";
+            backName = "กลับตั้งค่า";
+        }
+        else if (User.IsInRole("Customer") == true)
+        {
+            back = "/";
+            backName = "กลับหน้าแรก";
+        }
+    }
+}
+
+<div class="min-h-screen flex items-center justify-center px-6 py-20 text-center">
+    <div>
+        <p class="text-[0.62rem] tracking-[0.32em] uppercase text-champagne/70">SUSHI</p>
+        <h1 class="font-display font-light text-4xl mt-3">ไม่มีสิทธิ์เข้าหน้านี้</h1>
+        <p class="mt-4 text-sm text-pearl/55">หน้านี้เป็นของหน้าที่อื่น</p>
+        <p class="mt-8">
+            <a class="btn btn--fill" href="@back">@backName</a>
+        </p>
+    </div>
+</div>

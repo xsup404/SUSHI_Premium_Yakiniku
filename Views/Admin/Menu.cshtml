@@ -1,0 +1,230 @@
+@*
+    แอดมินเพิ่ม แก้ และลบเมนูอาหาร
+    ราคาที่แก้ตรงนี้ไม่ย้อนไปเปลี่ยนจานที่ลูกค้าสั่งไปแล้ว
+*@
+@model List<Food>
+@{
+    ViewData["Title"] = "เมนู";
+    List<Buffet> buffets = ViewBag.Buffets;
+    string[] categories = new string[] { "ซูชิ", "ซาชิมิ", "ยากินิกุ", "ซีฟู้ด", "ของหวาน", "เครื่องดื่ม", "ทั่วไป" };
+    string editCode = "";
+    if (ViewBag.Edit != null)
+    {
+        editCode = ViewBag.Edit.ToString();
+    }
+    bool showNew = false;
+    if (editCode == "new")
+    {
+        showNew = true;
+    }
+}
+
+<div>
+    <div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+        <header class="admin-head admin-head--tools">
+            <div>
+                <p>ตั้งค่า</p>
+                <h1>เมนู</h1>
+            </div>
+            <partial name="_AdminNav" />
+        </header>
+
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="mt-4 text-sm text-crimson">@error</p>
+        }
+
+        @if (showNew == false && editCode == "")
+        {
+            <p class="staff-add"><a class="btn btn--fill btn--row" href="/Admin/Menu?edit=new">เพิ่มเมนู</a></p>
+        }
+
+        @if (showNew == true)
+        {
+            <form method="post" action="/Admin/Menu" class="member-panel member-edit">
+                @Html.AntiForgeryToken()
+                <label>ชื่ออาหาร
+                    <input name="nameTh" class="field-line" />
+                </label>
+                <label>ราคา
+                    <input name="price" type="number" value="0" min="0" class="field-line" />
+                </label>
+                <label>หมวด
+                    <select name="category" class="field-line">
+                        @foreach (string category in categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </label>
+                <label>เริ่มในบุฟเฟต์
+                    <select name="buffetFrom" class="field-line">
+                        <option value="0">ไม่ใส่บุฟเฟต์</option>
+                        @foreach (Buffet buffet in buffets)
+                        {
+                            <option value="@buffet.Price">@buffet.NameTh · @buffet.Price</option>
+                        }
+                    </select>
+                </label>
+                <div class="staff-save">
+                    <button type="submit" class="btn btn--fill">บันทึกเมนู</button>
+                    <a class="btn" href="/Admin/Menu">ยกเลิก</a>
+                </div>
+            </form>
+        }
+        else
+        {
+            @foreach (Food food in Model)
+            {
+                if (editCode == food.Id.ToString())
+                {
+                    int fromPrice = 0;
+                    if (food.BuffetFrom != null)
+                    {
+                        fromPrice = food.BuffetFrom.Value;
+                    }
+                    string turn = "sell";
+                    if (food.IsStop == true)
+                    {
+                        turn = "stop";
+                    }
+                    <form method="post" action="/Admin/Menu/Edit" class="member-panel member-edit">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@food.Id" />
+                        <label>ชื่ออาหาร
+                            <input name="nameTh" value="@food.NameTh" class="field-line" />
+                        </label>
+                        <label>ราคา
+                            <input name="price" type="number" min="0" value="@food.SinglePrice" class="field-line" />
+                        </label>
+                        <label>หมวด
+                            <select name="category" class="field-line">
+                                @foreach (string category in categories)
+                                {
+                                    if (food.Category == category)
+                                    {
+                                        <option value="@category" selected>@category</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@category">@category</option>
+                                    }
+                                }
+                            </select>
+                        </label>
+                        <label>เริ่มในบุฟเฟต์
+                            <select name="buffetFrom" class="field-line">
+                                @if (fromPrice == 0)
+                                {
+                                    <option value="0" selected>ไม่ใส่บุฟเฟต์</option>
+                                }
+                                else
+                                {
+                                    <option value="0">ไม่ใส่บุฟเฟต์</option>
+                                }
+                                @foreach (Buffet buffet in buffets)
+                                {
+                                    if (fromPrice == buffet.Price)
+                                    {
+                                        <option value="@buffet.Price" selected>@buffet.NameTh · @buffet.Price</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@buffet.Price">@buffet.NameTh · @buffet.Price</option>
+                                    }
+                                }
+                            </select>
+                        </label>
+                        <label>สถานะ
+                            <select name="turn" class="field-line">
+                                @if (turn == "stop")
+                                {
+                                    <option value="sell">ขายอยู่</option>
+                                    <option value="stop" selected>ปิดขาย</option>
+                                }
+                                else
+                                {
+                                    <option value="sell" selected>ขายอยู่</option>
+                                    <option value="stop">ปิดขาย</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="staff-save">
+                            <button type="submit" class="btn btn--fill">บันทึกเมนู</button>
+                            <a class="btn" href="/Admin/Menu">ยกเลิก</a>
+                        </div>
+                    </form>
+                }
+            }
+        }
+
+        @if (Model.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีเมนู</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ชื่อ</th>
+                            <th>ราคา</th>
+                            <th>หมวด</th>
+                            <th>บุฟเฟต์</th>
+                            <th>สถานะ</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Food food in Model)
+                        {
+                            int fromPrice = 0;
+                            if (food.BuffetFrom != null)
+                            {
+                                fromPrice = food.BuffetFrom.Value;
+                            }
+                            string buffetText = "ไม่ใส่";
+                            if (fromPrice > 0)
+                            {
+                                buffetText = fromPrice.ToString();
+                                foreach (Buffet buffet in buffets)
+                                {
+                                    if (buffet.Price == fromPrice)
+                                    {
+                                        buffetText = buffet.NameTh;
+                                    }
+                                }
+                            }
+                            string statusText = "ขายอยู่";
+                            if (food.IsStop == true)
+                            {
+                                statusText = "ปิดขาย";
+                            }
+                            <tr>
+                                <td class="member-name">@food.NameTh</td>
+                                <td>@food.SinglePrice.ToString("N0")</td>
+                                <td class="member-muted">@food.Category</td>
+                                <td class="member-muted">@buffetText</td>
+                                <td>@statusText</td>
+                                <td>
+                                    <div class="staff-acts">
+                                        @if (showNew == false)
+                                        {
+                                            <a class="btn btn--row" href="/Admin/Menu?edit=@food.Id">แก้ไข</a>
+                                        }
+                                        <form method="post" action="/Admin/Menu/Delete">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@food.Id" />
+                                            <button type="submit" class="btn btn--row btn--danger">ลบ</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

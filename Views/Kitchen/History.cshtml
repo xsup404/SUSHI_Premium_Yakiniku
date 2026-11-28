@@ -1,0 +1,108 @@
+@* ตั๋วที่ครัวทำเสร็จแล้ว ถ้ากดเลยไปสามารถย้อนสถานะกลับได้ *@
+@model List<ToKitchen>
+@{
+    ViewData["Title"] = "ประวัติครัว";
+    List<OrderFood> lines = ViewBag.Lines;
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head chef-head">
+        <div class="chef-head__titles">
+            <a class="ops-chef__back" href="/Kitchen/KDS" aria-label="กลับหน้าครัว">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 6L9 12l6 6" />
+                    <path d="M9 12h11" />
+                </svg>
+            </a>
+            <h1>ประวัติที่ทำแล้ว</h1>
+        </div>
+        <a class="ops-chef__clock is-on" href="/Kitchen/History" aria-label="ประวัติ">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+                <path d="M4 4.5V9h4.5" />
+                <path d="M12 8v4.2l2.6 1.6" />
+            </svg>
+        </a>
+    </header>
+
+    @{
+        int done = 0;
+        foreach (ToKitchen ticket in Model)
+        {
+            if (ticket.Status == "Served" || ticket.Status == "Cancelled")
+            {
+                done = done + 1;
+            }
+        }
+    }
+
+    @if (done == 0)
+    {
+        <p class="mt-8 text-sm text-pearl/50">ยังไม่มีรายการที่เสิร์ฟแล้ว</p>
+    }
+    else
+    {
+        <div class="member-panel">
+            <table class="chef-table">
+                <colgroup>
+                    <col class="chef-col-id" />
+                    <col />
+                    <col class="chef-col-status" />
+                    <col class="chef-col-act" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>โต๊ะ</th>
+                        <th>อาหาร</th>
+                        <th>สถานะ</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (ToKitchen ticket in Model)
+                    {
+                        if (ticket.Status == "Served" || ticket.Status == "Cancelled")
+                        {
+                            string status = "เสิร์ฟแล้ว";
+                            if (ticket.Status == "Cancelled")
+                            {
+                                status = "ยกเลิก";
+                            }
+                            <tr>
+                                <td class="member-code">@ticket.TableId</td>
+                                <td>
+                                    @foreach (OrderFood line in lines)
+                                    {
+                                        if (line.KitchenId == ticket.Id)
+                                        {
+                                            <p class="member-name">@line.NameTh × @line.Quantity</p>
+                                        }
+                                    }
+                                    @{
+                                        DateTime when = ticket.CreatedOn;
+                                        if (ticket.Status == "Served" && ticket.StartCook != null)
+                                        {
+                                            when = ticket.StartCook.Value;
+                                        }
+                                    }
+                                    <p class="member-sub">@when.ToString("dd/MM HH:mm")</p>
+                                </td>
+                                <td class="member-muted">@status</td>
+                                <td>
+                                    @if (ticket.Status == "Served")
+                                    {
+                                        <form method="post" action="/Kitchen/Undo">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@ticket.Id" />
+                                            <button type="submit" class="btn btn--row">เอาคืน</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

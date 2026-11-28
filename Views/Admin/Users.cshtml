@@ -1,0 +1,221 @@
+@*
+    แอดมินสร้าง แก้ และลบบัญชีพนักงานทุกบทบาท รวมบัญชี
+    ผู้จัดการเปิดหน้านี้ไม่ได้
+*@
+@model List<Staff>
+@{
+    ViewData["Title"] = "พนักงาน";
+    string editCode = "";
+    if (ViewBag.Edit != null)
+    {
+        editCode = ViewBag.Edit.ToString();
+    }
+    bool showNew = false;
+    if (editCode == "new")
+    {
+        showNew = true;
+    }
+}
+
+<div>
+    <div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+        <header class="admin-head admin-head--tools">
+            <div>
+                <p>ตั้งค่า</p>
+                <h1>พนักงาน</h1>
+            </div>
+            <partial name="_AdminNav" />
+        </header>
+
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="mt-4 text-sm text-crimson">@error</p>
+        }
+
+        @if (showNew == false && editCode == "")
+        {
+            <p class="staff-add"><a class="btn btn--fill btn--row" href="/Admin/Users?edit=new">เพิ่มพนักงาน</a></p>
+        }
+
+        @if (showNew == true)
+        {
+            <form method="post" action="/Admin/Users" class="member-panel member-edit">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="0" />
+                <label>ชื่อ
+                    <input name="nameTh" class="field-line" />
+                </label>
+                <label>ชื่อบัญชี
+                    <input name="username" class="field-line" />
+                </label>
+                <label>รหัสผ่าน
+                    <input name="password" type="password" class="field-line" />
+                </label>
+                <label>หน้าที่
+                    <select name="role" class="field-line">
+                        <option value="Staff" selected>พนักงาน</option>
+                        <option value="Cashier">แคชเชียร์</option>
+                        <option value="Kitchen">ครัว</option>
+                        <option value="Manager">ผู้จัดการ</option>
+                        <option value="Accountant">บัญชี</option>
+                        <option value="Admin">แอดมิน</option>
+                    </select>
+                </label>
+                <label>แผนก
+                    <input name="department" class="field-line" />
+                </label>
+                <div class="staff-save">
+                    <button type="submit" class="btn btn--fill">บันทึกพนักงาน</button>
+                    <a class="btn" href="/Admin/Users">ยกเลิก</a>
+                </div>
+            </form>
+        }
+        else
+        {
+            @foreach (Staff item in Model)
+            {
+                if (editCode == item.Id.ToString())
+                {
+                    <form method="post" action="/Admin/Users" class="member-panel member-edit">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@item.Id" />
+                        <label>ชื่อ
+                            <input name="nameTh" value="@item.NameTh" class="field-line" />
+                        </label>
+                        <label>ชื่อบัญชี
+                            <input name="username" value="@item.Username" class="field-line" />
+                        </label>
+                        <label>รหัสผ่าน เว้นว่างถ้าไม่เปลี่ยน
+                            <input name="password" type="password" class="field-line" />
+                        </label>
+                        <label>หน้าที่
+                            <select name="role" class="field-line">
+                                @if (item.Role == "Staff")
+                                {
+                                    <option value="Staff" selected>พนักงาน</option>
+                                }
+                                else
+                                {
+                                    <option value="Staff">พนักงาน</option>
+                                }
+                                @if (item.Role == "Cashier")
+                                {
+                                    <option value="Cashier" selected>แคชเชียร์</option>
+                                }
+                                else
+                                {
+                                    <option value="Cashier">แคชเชียร์</option>
+                                }
+                                @if (item.Role == "Kitchen")
+                                {
+                                    <option value="Kitchen" selected>ครัว</option>
+                                }
+                                else
+                                {
+                                    <option value="Kitchen">ครัว</option>
+                                }
+                                @if (item.Role == "Manager")
+                                {
+                                    <option value="Manager" selected>ผู้จัดการ</option>
+                                }
+                                else
+                                {
+                                    <option value="Manager">ผู้จัดการ</option>
+                                }
+                                @if (item.Role == "Accountant")
+                                {
+                                    <option value="Accountant" selected>บัญชี</option>
+                                }
+                                else
+                                {
+                                    <option value="Accountant">บัญชี</option>
+                                }
+                                @if (item.Role == "Admin")
+                                {
+                                    <option value="Admin" selected>แอดมิน</option>
+                                }
+                                else
+                                {
+                                    <option value="Admin">แอดมิน</option>
+                                }
+                            </select>
+                        </label>
+                        <label>แผนก
+                            <input name="department" value="@item.Department" class="field-line" />
+                        </label>
+                        <div class="staff-save">
+                            <button type="submit" class="btn btn--fill">บันทึกพนักงาน</button>
+                            <a class="btn" href="/Admin/Users">ยกเลิก</a>
+                        </div>
+                    </form>
+                }
+            }
+        }
+
+        @if (Model.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีพนักงาน</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ชื่อ</th>
+                            <th>บัญชี</th>
+                            <th>หน้าที่</th>
+                            <th>แผนก</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Staff item in Model)
+                        {
+                            string roleText = "พนักงาน";
+                            if (item.Role == "Cashier")
+                            {
+                                roleText = "แคชเชียร์";
+                            }
+                            else if (item.Role == "Kitchen")
+                            {
+                                roleText = "ครัว";
+                            }
+                            else if (item.Role == "Manager")
+                            {
+                                roleText = "ผู้จัดการ";
+                            }
+                            else if (item.Role == "Accountant")
+                            {
+                                roleText = "บัญชี";
+                            }
+                            else if (item.Role == "Admin")
+                            {
+                                roleText = "แอดมิน";
+                            }
+                            <tr>
+                                <td class="member-name">@item.NameTh</td>
+                                <td class="member-muted">@item.Username</td>
+                                <td>@roleText</td>
+                                <td class="member-muted">@item.Department</td>
+                                <td>
+                                    <div class="staff-acts">
+                                        @if (showNew == false)
+                                        {
+                                            <a class="btn btn--row" href="/Admin/Users?edit=@item.Id">แก้ไข</a>
+                                        }
+                                        <form method="post" action="/Admin/Users/Delete">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn--row btn--danger">ลบ</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

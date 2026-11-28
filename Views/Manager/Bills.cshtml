@@ -1,0 +1,256 @@
+@*
+    รายการบิลของผู้จัดการ กรองตามวันได้
+    ปุ่มยกเลิกโชว์เฉพาะบิลที่ปิดวันนี้ และต้องมีเหตุผล บิลเก่ายกเลิกจากหน้านี้ไม่ได้
+*@
+@model List<Bill>
+@{
+    string Iso(DateTime day)
+    {
+        string monthText = day.Month.ToString();
+        if (monthText.Length == 1)
+        {
+            monthText = "0" + monthText;
+        }
+        string dayText = day.Day.ToString();
+        if (dayText.Length == 1)
+        {
+            dayText = "0" + dayText;
+        }
+        return day.Year.ToString() + "-" + monthText + "-" + dayText;
+    }
+    ViewData["Title"] = "บิล";
+    List<Pay> pays = ViewBag.Pays;
+    DateTime from = ViewBag.From;
+    DateTime to = ViewBag.To;
+    decimal net = ViewBag.Net;
+    int netCount = ViewBag.NetCount;
+    decimal cancelAmount = ViewBag.CancelAmount;
+    int cancelCount = ViewBag.CancelCount;
+    decimal cash = ViewBag.Cash;
+    decimal prompt = ViewBag.Prompt;
+    decimal card = ViewBag.Card;
+    decimal transfer = ViewBag.Transfer;
+    decimal paySum = ViewBag.PaySum;
+    string fromValue = Iso(from);
+    string toValue = Iso(to);
+    DateTime today = DateTime.Today;
+    DateTime monthFrom = new DateTime(today.Year, today.Month, 1);
+    string todayLink = "/Manager/Bills?from=" + Iso(today) + "&to=" + Iso(today);
+    string monthLink = "/Manager/Bills?from=" + Iso(monthFrom) + "&to=" + Iso(today);
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>จัดการบิล</h1>
+        </div>
+    </header>
+    <partial name="_Nav" />
+
+    @if (TempData["Error"] != null)
+    {
+        <p class="mt-4 text-sm text-crimson">@TempData["Error"]</p>
+    }
+    @if (TempData["Done"] != null)
+    {
+        <p class="bill-done">@TempData["Done"]</p>
+    }
+
+    @* เลือกวันนี้หรือเดือนนี้ แล้วสรุปยอดของช่วงนั้น *@
+    <div class="acct-presets">
+        <a class="acct-chip" href="@todayLink">วันนี้</a>
+        <a class="acct-chip" href="@monthLink">เดือนนี้</a>
+    </div>
+    <form method="get" action="/Manager/Bills" class="acct-filter">
+        <label>วันเริ่มต้น
+            <input type="date" name="from" value="@fromValue" class="field-line" />
+        </label>
+        <label>วันสิ้นสุด
+            <input type="date" name="to" value="@toValue" class="field-line" />
+        </label>
+        <button type="submit" class="btn btn--fill">ดูช่วงนี้</button>
+    </form>
+
+    <div class="dash-stats">
+        <article class="dash-stat">
+            <p>ยอดสุทธิ</p>
+            <strong>@net.ToString("N2")</strong>
+            <span>@netCount บิล</span>
+        </article>
+        <article class="dash-stat">
+            <p>ยอดบิลยกเลิก</p>
+            <strong>@cancelAmount.ToString("N2")</strong>
+            <span>@cancelCount ใบ ไม่หักจากยอดสุทธิ</span>
+        </article>
+        <article class="dash-stat">
+            <p>เงินสด / พร้อมเพย์</p>
+            <strong>@cash.ToString("N0")</strong>
+            <span>พร้อมเพย์ @prompt.ToString("N0")</span>
+        </article>
+        <article class="dash-stat">
+            <p>บัตร / โอน</p>
+            <strong>@card.ToString("N0")</strong>
+            <span>โอน @transfer.ToString("N0")</span>
+        </article>
+    </div>
+    @if (paySum == net)
+    {
+        <p class="acct-check">ผลรวมช่องทาง @paySum.ToString("N2") บาท เท่ากับยอดสุทธิ</p>
+    }
+    else
+    {
+        <p class="acct-check acct-check--gap">ผลรวมช่องทาง @paySum.ToString("N2") ไม่เท่ากับยอดสุทธิ @net.ToString("N2")</p>
+    }
+
+    <section class="acct-section">
+        @* ตารางบิล เปิดดูรายละเอียดหรือยกเลิกถ้าเป็นบิลวันนี้ *@
+        <h2>บิลในช่วงนี้</h2>
+        @if (Model.Count == 0)
+        {
+            <p class="dash-empty">ไม่มีบิลในช่วงนี้</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>โต๊ะ</th>
+                            <th>แบบ</th>
+                            <th>จ่าย</th>
+                            <th>ยอด</th>
+                            <th>สถานะ</th>
+                            <th>เวลา</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Bill bill in Model)
+                        {
+                            string kind = "อาลาคาร์ต";
+                            if (bill.BillType == "Buffet")
+                            {
+                                kind = "บุฟเฟต์";
+                            }
+                            string payText = "";
+                            foreach (Pay pay in pays)
+                            {
+                                if (pay.OpenId == bill.OpenId)
+                                {
+                                    string bit = pay.Method;
+                                    if (pay.Method == "Cash")
+                                    {
+                                        bit = "เงินสด";
+                                    }
+                                    else if (pay.Method == "PromptPay")
+                                    {
+                                        bit = "พร้อมเพย์";
+                                    }
+                                    else if (pay.Method == "CreditCard")
+                                    {
+                                        bit = "บัตร";
+                                    }
+                                    else if (pay.Method == "Transfer")
+                                    {
+                                        bit = "โอน";
+                                    }
+                                    if (payText == "")
+                                    {
+                                        payText = bit;
+                                    }
+                                    else
+                                    {
+                                        payText = payText + " / " + bit;
+                                    }
+                                }
+                            }
+                            string status = "ปกติ";
+                            if (bill.IsCancel == true)
+                            {
+                                status = "ยกเลิก";
+                            }
+                            <tr>
+                                <td class="member-code">@bill.TableId</td>
+                                <td>@kind</td>
+                                <td class="member-muted">@payText</td>
+                                <td>@bill.Total.ToString("N2")</td>
+                                <td>@status</td>
+                                <td class="member-muted">@bill.ClosedOn.ToString("d MMM HH:mm")</td>
+                                <td><a class="btn btn--row" href="/Manager/Bill?openId=@bill.OpenId">ดู</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="acct-section">
+        @* บิลที่ยกเลิกในช่วงนี้ ยอดยังเป็นยอดก่อนยกเลิก *@
+        <h2>บิลที่ยกเลิก</h2>
+        @{
+            int shown = 0;
+            foreach (Bill bill in Model)
+            {
+                if (bill.IsCancel == true)
+                {
+                    shown = shown + 1;
+                }
+            }
+        }
+        @if (shown == 0)
+        {
+            <p class="dash-empty">ไม่มีบิลยกเลิกในช่วงนี้</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>โต๊ะ</th>
+                            <th>ยอด</th>
+                            <th>เหตุผล</th>
+                            <th>ผู้ยกเลิก</th>
+                            <th>เวลา</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Bill bill in Model)
+                        {
+                            if (bill.IsCancel == true)
+                            {
+                                <tr>
+                                    <td class="member-code">@bill.TableId</td>
+                                    <td>@bill.Total.ToString("N2")</td>
+                                    <td>@bill.CancelWhy</td>
+                                    <td>
+                                        @if (bill.CancelBy == null || bill.CancelBy == "")
+                                        {
+                                            <span class="member-muted">ไม่มีบันทึก</span>
+                                        }
+                                        else
+                                        {
+                                            @bill.CancelBy
+                                        }
+                                    </td>
+                                    <td class="member-muted">
+                                        @if (bill.CancelOn == null)
+                                        {
+                                            <span>ไม่มีบันทึก</span>
+                                        }
+                                        else
+                                        {
+                                            @bill.CancelOn.Value.ToString("d MMM HH:mm")
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

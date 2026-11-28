@@ -1,0 +1,22 @@
+SET NAMES utf8mb4;
+
+UPDATE food SET image_url = '/images/menu/salmon-nigiri.jpg', single_price = 150 WHERE name_th = 'ซูชิแซลมอน';
+UPDATE food SET image_url = '/images/menu/avocado-maki.jpg', single_price = 90 WHERE name_th = 'มากิอโวคาโด';
+UPDATE food SET image_url = '/images/menu/salmon-sashimi.jpg', single_price = 260 WHERE name_th = 'ซาชิมิแซลมอน';
+UPDATE food SET image_url = '/images/menu/kurobuta.jpg', single_price = 240 WHERE name_th = 'หมูคุโรบูตะย่าง';
+UPDATE food SET image_url = '/images/menu/teriyaki-chicken.jpg', single_price = 170 WHERE name_th = 'ไก่เทริยากิ';
+UPDATE food SET image_url = '/images/menu/wagyu-a3.jpg', single_price = 650 WHERE name_th = 'วากิว A3 เซอร์ลอยน์';
+UPDATE food SET image_url = '/images/menu/river-prawn.jpg', single_price = 380 WHERE name_th = 'กุ้งแม่น้ำซอสเนย';
+UPDATE food SET image_url = '/images/menu/scallop.jpg', single_price = 290 WHERE name_th = 'หอยเชลล์ฮอกไกโด';
+UPDATE food SET image_url = '/images/menu/wagyu-a4.jpg', single_price = 950 WHERE name_th = 'วากิว A4 ริบอาย';
+UPDATE food SET image_url = '/images/menu/uni.jpg', single_price = 520 WHERE name_th = 'อูนิฮอกไกโด';
+UPDATE food SET image_url = '/images/menu/uni-sushi.jpg', single_price = 180 WHERE name_th = 'ซูชิอุนิ 1 คำ';
+UPDATE food SET image_url = '/images/menu/wagyu-a5.jpg', single_price = 1650 WHERE name_th = 'วากิว A5 ริบอาย';
+UPDATE food SET image_url = '/images/menu/otoro.jpg', single_price = 780 WHERE name_th = 'ทูน่าโอโทโร่';
+UPDATE food SET image_url = '/images/menu/taraba-crab.jpg', single_price = 890 WHERE name_th = 'ขาปูทาราบะ';
+UPDATE food SET image_url = '/images/menu/ikura-don.jpg', single_price = 360 WHERE name_th = 'อิคุระดอน';
+UPDATE food SET image_url = '/images/menu/sake.jpg', single_price = 450 WHERE name_th = 'ซาเกะจุนไมไดกิงโจ';
+UPDATE food SET image_url = '/images/menu/hojicha.jpg', single_price = 80 WHERE name_th = 'ชาเขียวโฮจิฉะ';
+UPDATE food SET image_url = '/images/menu/matcha-ice.jpg', single_price = 90 WHERE name_th = 'ไอศกรีมชาเขียว';
+UPDATE food SET image_url = '/images/menu/mochi-ice.jpg', single_price = 120 WHERE name_th = 'โมจิไอศกรีม';
+UPDATE food SET image_url = '/images/menu/wakame.jpg', single_price = 80 WHERE name_th = 'สลัดวากาเมะ';

@@ -1,0 +1,159 @@
+@*
+    แพ็กเกจบุฟเฟต์ และค่าที่ใช้ทั้งร้าน
+    นาทีที่นั่ง นาทีหยุดสั่ง ค่าบริการ และภาษีที่แก้ตรงนี้ จะถูกใช้ตอนปิดบิลครั้งถัดไป
+*@
+@model List<Buffet>
+@{
+    ViewData["Title"] = "ร้าน";
+    Setting setting = ViewBag.Setting;
+    string editCode = "";
+    if (ViewBag.Edit != null)
+    {
+        editCode = ViewBag.Edit.ToString();
+    }
+    bool showNew = false;
+    if (editCode == "new")
+    {
+        showNew = true;
+    }
+}
+
+<div>
+    <div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+        <header class="admin-head admin-head--tools">
+            <div>
+                <p>ตั้งค่า</p>
+                <h1>ร้าน</h1>
+            </div>
+            <partial name="_AdminNav" />
+        </header>
+
+        @if (ViewBag.Error is string error && error != "")
+        {
+            <p class="mt-4 text-sm text-crimson">@error</p>
+        }
+
+        @if (showNew == false && editCode == "")
+        {
+            <p class="staff-add"><a class="btn btn--fill btn--row" href="/Admin/Store?edit=new">เพิ่มแพ็กเกจ</a></p>
+        }
+
+        <form method="post" action="/Admin/Settings" class="member-panel member-edit">
+            @Html.AntiForgeryToken()
+            <p class="table-detail__title">เวลาและค่าบริการ</p>
+            <label>เวลานั่งบุฟเฟต์ (นาที)
+                <input name="sitMinutes" type="number" min="1" value="@setting.SitMinutes" class="field-line" />
+            </label>
+            <label>งดสั่งก่อนหมดเวลา (นาที)
+                <input name="stopOrderAt" type="number" min="0" value="@setting.StopOrderAt" class="field-line" />
+            </label>
+            <label>ค่าบริการ %
+                <input name="serviceFee" type="number" min="0" max="100" step="0.01" value="@setting.ServiceFee" class="field-line" />
+            </label>
+            <label>ภาษี %
+                <input name="vat" type="number" min="0" max="100" step="0.01" value="@setting.Vat" class="field-line" />
+            </label>
+            <label>รหัสผู้จัดการ
+                <input name="bossCode" value="@setting.BossCode" maxlength="10" class="field-line" />
+            </label>
+            <button type="submit" class="btn btn--fill">บันทึกค่าตั้ง</button>
+        </form>
+
+        @if (showNew == true)
+        {
+            <form method="post" action="/Admin/Store/Add" class="member-panel member-edit">
+                @Html.AntiForgeryToken()
+                <label>รหัส
+                    <input name="code" class="field-line" />
+                </label>
+                <label>ชื่อ
+                    <input name="nameTh" class="field-line" />
+                </label>
+                <label>คำโปรย
+                    <input name="headlineTh" class="field-line" />
+                </label>
+                <label>ราคา
+                    <input name="price" type="number" min="1" value="1" class="field-line" />
+                </label>
+                <div class="staff-save">
+                    <button type="submit" class="btn btn--fill">บันทึกแพ็กเกจ</button>
+                    <a class="btn" href="/Admin/Store">ยกเลิก</a>
+                </div>
+            </form>
+        }
+        else
+        {
+            @foreach (Buffet item in Model)
+            {
+                if (editCode == item.Price.ToString())
+                {
+                    <form method="post" action="/Admin/Store" class="member-panel member-edit">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="oldPrice" value="@item.Price" />
+                        <label>รหัส
+                            <input value="@item.Code" class="field-line" disabled />
+                        </label>
+                        <label>ชื่อ
+                            <input name="nameTh" value="@item.NameTh" class="field-line" />
+                        </label>
+                        <label>คำโปรย
+                            <input name="headlineTh" value="@item.HeadlineTh" class="field-line" />
+                        </label>
+                        <label>ราคา
+                            <input name="newPrice" type="number" min="1" value="@item.Price" class="field-line" />
+                        </label>
+                        <div class="staff-save">
+                            <button type="submit" class="btn btn--fill">บันทึกแพ็กเกจ</button>
+                            <a class="btn" href="/Admin/Store">ยกเลิก</a>
+                        </div>
+                    </form>
+                }
+            }
+        }
+
+        @if (Model.Count == 0)
+        {
+            <p class="mt-8 text-sm text-pearl/50">ยังไม่มีแพ็กเกจ</p>
+        }
+        else
+        {
+            <div class="member-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัส</th>
+                            <th>ชื่อ</th>
+                            <th>ราคา</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Buffet item in Model)
+                        {
+                            <tr>
+                                <td class="member-nowrap">@item.Code</td>
+                                <td class="member-name">@item.NameTh
+                                    <p class="member-sub">@item.HeadlineTh</p>
+                                </td>
+                                <td class="member-nowrap">@item.Price.ToString("N0")</td>
+                                <td>
+                                    <div class="staff-acts">
+                                        @if (showNew == false)
+                                        {
+                                            <a class="btn btn--row" href="/Admin/Store?edit=@item.Price">แก้ไข</a>
+                                        }
+                                        <form method="post" action="/Admin/Store/Delete">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="price" value="@item.Price" />
+                                            <button type="submit" class="btn btn--row btn--danger">ลบ</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

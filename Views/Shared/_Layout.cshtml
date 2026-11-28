@@ -1,0 +1,133 @@
+﻿@*
+    กรอบที่ใช้กับทุกหน้าของร้าน
+    แถบบนเปลี่ยนตามบทบาทที่ล็อกอิน คนละโซนเลยเห็นเมนูไม่เหมือนกัน
+*@
+@{
+    string controller = "";
+    if (ViewContext.RouteData.Values["controller"] != null)
+    {
+        controller = ViewContext.RouteData.Values["controller"].ToString();
+    }
+    bool isPublic = false;
+    if (controller == "Home" || controller == "Customer" || controller == "Account")
+    {
+        isPublic = true;
+    }
+    bool chef = false;
+    if (User.IsInRole("Kitchen") == true)
+    {
+        chef = true;
+    }
+    string barClass = "ops-bar ops-bar--chef print:hidden";
+    string mainClass = "pt-[76px] min-h-screen";
+    if (isPublic == true)
+    {
+        mainClass = "min-h-screen";
+    }
+    string roleText = "";
+    string brandHref = "/";
+    if (User.IsInRole("Admin") == true)
+    {
+        roleText = "แอดมิน";
+        brandHref = "/Admin/Menu";
+    }
+    else if (User.IsInRole("Manager") == true)
+    {
+        roleText = "ผู้จัดการ";
+        brandHref = "/Manager/Dashboard";
+    }
+    else if (User.IsInRole("Cashier") == true)
+    {
+        roleText = "แคชเชียร์";
+        brandHref = "/Cashier/Checkout";
+    }
+    else if (User.IsInRole("Staff") == true)
+    {
+        roleText = "พนักงาน";
+        brandHref = "/Staff/Tables";
+    }
+    else if (User.IsInRole("Accountant") == true)
+    {
+        roleText = "บัญชี";
+        brandHref = "/Accountant/Dashboard";
+    }
+}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "SUSHI") · SUSHI Premium Yakiniku</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#0F0F0F',
+                        graphite: '#181818',
+                        champagne: '#D4AF37',
+                        crimson: '#C0392B',
+                        pearl: '#F5F5F5'
+                    }
+                }
+            }
+        }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="ambient text-pearl antialiased" x-data>
+    @if (!isPublic)
+    {
+        <nav class="@barClass" aria-label="หน้างาน">
+            @if (chef == true)
+            {
+                <a class="ops-chef__brand" href="/Kitchen/KDS">
+                    <span class="site-mark" aria-hidden="true">S</span>
+                    <span class="min-w-0">
+                        <span class="site-header__kicker">SUSHI PREMIUM</span>
+                        <span class="site-header__name">Yakiniku &amp; Craft Buffet</span>
+                    </span>
+                </a>
+                <div class="ops-chef__account">
+                    <span class="site-account__who">
+                        <span>@User.Identity?.Name</span>
+                        <span class="site-account__code">เชฟ</span>
+                    </span>
+                    <a class="site-account__btn" href="/Account/Logout">ออกจากระบบ</a>
+                </div>
+            }
+            else
+            {
+                <a class="ops-chef__brand" href="@brandHref">
+                    <span class="site-mark" aria-hidden="true">S</span>
+                    <span class="min-w-0">
+                        <span class="site-header__kicker">SUSHI PREMIUM</span>
+                        <span class="site-header__name">Yakiniku &amp; Craft Buffet</span>
+                    </span>
+                </a>
+                <div class="ops-chef__account">
+                    <span class="site-account__who">
+                        <span>@User.Identity?.Name</span>
+                        <span class="site-account__code">@roleText</span>
+                    </span>
+                    <a class="site-account__btn" href="/Account/Logout">ออกจากระบบ</a>
+                </div>
+            }
+        </nav>
+    }
+
+    <main class="@mainClass">
+        @RenderBody()
+    </main>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script>refreshIcons();</script>
+</body>
+</html>

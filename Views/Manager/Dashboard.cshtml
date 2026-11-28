@@ -1,0 +1,304 @@
+@*
+    หน้าแรกของผู้จัดการ
+    สามการ์ดบนคือสถานะร้านตอนนี้ ไม่เกี่ยวกับว่าวันนี้ปิดบิลหรือยัง
+    ถ้าวันนี้ยังไม่ปิดบิล จะไม่โชว์การ์ดเงิน 0 และชี้ให้ไปดูรายงานแทน
+*@
+@model List<Bill>
+@using SUSHI_Premium_Yakiniku.Controllers
+@{
+    ViewData["Title"] = "ภาพรวม";
+    List<ShopTable> tables = ViewBag.Tables;
+    List<OpenTable> opens = ViewBag.Opens;
+    List<Buffet> buffets = ViewBag.Buffets;
+    List<Bill> today = ViewBag.Today;
+    int tableCount = ViewBag.TableCount;
+    int openCount = ViewBag.OpenCount;
+    int buffetOpen = ViewBag.BuffetOpen;
+    int alaOpen = ViewBag.AlaOpen;
+    int guestCount = ViewBag.GuestCount;
+    int waitCook = ViewBag.WaitCook;
+    int cooking = ViewBag.Cooking;
+    int ready = ViewBag.Ready;
+    int billToday = ViewBag.BillToday;
+    decimal saleToday = ViewBag.SaleToday;
+    decimal cashToday = ViewBag.CashToday;
+    decimal promptToday = ViewBag.PromptToday;
+    decimal cardToday = ViewBag.CardToday;
+    decimal transferToday = ViewBag.TransferToday;
+    decimal buffetSale = ViewBag.BuffetSale;
+    decimal alaSale = ViewBag.AlaSale;
+    int cancelToday = ViewBag.CancelToday;
+    int emptyFood = ViewBag.EmptyFood;
+    int emptyCount = tableCount - openCount;
+    List<DishCount> top = ViewBag.Top;
+    string payLine = "";
+    if (cashToday > 0)
+    {
+        payLine = "เงินสด " + cashToday.ToString("N0");
+    }
+    if (promptToday > 0)
+    {
+        if (payLine != "")
+        {
+            payLine = payLine + " · ";
+        }
+        payLine = payLine + "พร้อมเพย์ " + promptToday.ToString("N0");
+    }
+    if (cardToday > 0)
+    {
+        if (payLine != "")
+        {
+            payLine = payLine + " · ";
+        }
+        payLine = payLine + "บัตร " + cardToday.ToString("N0");
+    }
+    if (transferToday > 0)
+    {
+        if (payLine != "")
+        {
+            payLine = payLine + " · ";
+        }
+        payLine = payLine + "โอน " + transferToday.ToString("N0");
+    }
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head bill-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>ภาพรวมร้าน</h1>
+        </div>
+    </header>
+    <partial name="_Nav" />
+
+    @if (TempData["Error"] != null)
+    {
+        <p class="mt-4 text-sm text-crimson">@TempData["Error"]</p>
+    }
+    @if (TempData["Done"] != null)
+    {
+        <p class="bill-done">@TempData["Done"]</p>
+    }
+
+    @* ของที่กำลังเกิดขึ้นในร้าน ไม่ว่าวันนี้จะปิดบิลแล้วหรือยัง *@
+    <div class="dash-stats dash-stats--three">
+        <article class="dash-stat">
+            <p>โต๊ะที่เปิด</p>
+            <strong>@openCount</strong>
+            <span>ว่าง @emptyCount จาก @tableCount</span>
+        </article>
+        <article class="dash-stat">
+            <p>รอในครัว</p>
+            <strong>@waitCook</strong>
+            <span>กำลังทำ @cooking · พร้อมเสิร์ฟ @ready</span>
+        </article>
+        <article class="dash-stat">
+            <p>คนที่นั่งอยู่</p>
+            <strong>@guestCount</strong>
+            <span>บุฟเฟต์ @buffetOpen · อาลาคาร์ต @alaOpen</span>
+        </article>
+    </div>
+
+    @if (saleToday == 0 && billToday == 0)
+    {
+        @* วันนี้ยังไม่มียอดปิดบิล จึงไม่โชว์การ์ดเงินที่เป็นศูนย์ *@
+        <p class="dash-lead">
+            วันนี้ยังไม่ปิดบิล
+            @if (cancelToday > 0)
+            {
+                <span> · ยกเลิก @cancelToday ใบ</span>
+            }
+            <span> · ยอดที่ปิดแล้วอยู่ใน </span>
+            <a class="link-quiet" href="/Manager/Report">รายงาน</a>
+        </p>
+    }
+    else
+    {
+        @* ยอดที่ปิดวันนี้ แยกบุฟเฟต์กับอาลาคาร์ต *@
+        <div class="dash-stats">
+            <article class="dash-stat">
+                <p>ยอดวันนี้</p>
+                <strong>@saleToday.ToString("N0")</strong>
+                <span>บาท · ไม่รวมบิลยกเลิก</span>
+            </article>
+            <article class="dash-stat">
+                <p>บิลที่ปิด</p>
+                <strong>@billToday</strong>
+                <span>ใบ · ยกเลิก @cancelToday</span>
+            </article>
+            <article class="dash-stat">
+                <p>บุฟเฟต์</p>
+                <strong>@buffetSale.ToString("N0")</strong>
+                <span>บาท</span>
+            </article>
+            <article class="dash-stat">
+                <p>อาลาคาร์ต</p>
+                <strong>@alaSale.ToString("N0")</strong>
+                <span>บาท</span>
+            </article>
+        </div>
+        @if (payLine != "")
+        {
+            <p class="dash-lead">@payLine</p>
+        }
+    }
+    @if (emptyFood > 0)
+    {
+        <p class="mt-4 text-sm text-crimson">เมนูที่แจ้งหมด @emptyFood รายการ</p>
+    }
+
+    <div class="dash-split@(today.Count == 0 ? " dash-split--one" : "")">
+        <section class="dash-panel">
+            <h2>โต๊ะที่เปิดอยู่</h2>
+            @{
+                bool anyOpen = false;
+                foreach (ShopTable table in tables)
+                {
+                    if (table.OpenId != null)
+                    {
+                        anyOpen = true;
+                    }
+                }
+            }
+            @if (anyOpen == false)
+            {
+                <p class="dash-empty">ยังไม่มีโต๊ะเปิด</p>
+            }
+            else
+            {
+                foreach (ShopTable table in tables)
+                {
+                    if (table.OpenId != null)
+                    {
+                        OpenTable open = new OpenTable();
+                        foreach (OpenTable item in opens)
+                        {
+                            if (item.Id == table.OpenId)
+                            {
+                                open = item;
+                            }
+                        }
+                        string kind = "อาลาคาร์ต";
+                        string pack = "";
+                        string timeText = "ไม่จำกัดเวลา";
+                        string timeClass = "dash-time--ala";
+                        if (open.SitType == "Buffet")
+                        {
+                            kind = "บุฟเฟต์";
+                            int price = 0;
+                            if (open.BuffetPrice != null)
+                            {
+                                price = open.BuffetPrice.Value;
+                            }
+                            foreach (Buffet buffet in buffets)
+                            {
+                                if (buffet.Price == price)
+                                {
+                                    pack = buffet.NameTh;
+                                }
+                            }
+                            int limit = open.SitMinutes + open.MoreMinutes;
+                            DateTime end = open.StartedAt.AddMinutes(limit);
+                            TimeSpan span = end - DateTime.Now;
+                            int minutesLeft = (int)span.TotalMinutes;
+                            timeText = "เหลือ " + minutesLeft + " นาที";
+                            timeClass = "dash-time--ok";
+                            if (minutesLeft < 0)
+                            {
+                                int over = 0 - minutesLeft;
+                                timeText = "เกิน " + over + " นาที";
+                                timeClass = "dash-time--over";
+                            }
+                            else if (minutesLeft <= open.StopOrderAt)
+                            {
+                                timeText = "เหลือ " + minutesLeft + " นาที";
+                                timeClass = "dash-time--soon";
+                            }
+                        }
+                        <div class="dash-row">
+                            <span class="dash-row__no">@table.Id</span>
+                            <span class="dash-row__main">
+                                <b>@kind</b>
+                                @if (pack != "")
+                                {
+                                    <small>@pack</small>
+                                }
+                                <small>ผู้ใหญ่ @open.Adults · เด็ก @open.Children</small>
+                            </span>
+                            <span class="dash-row__side">
+                                <span class="dash-row__time @timeClass">@timeText</span>
+                                @if (open.SitType == "Buffet")
+                                {
+                                    <form method="post" action="/Manager/MoreTime">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="openId" value="@open.Id" />
+                                        <button type="submit" class="btn btn--row">ต่อเวลา 30 นาที</button>
+                                    </form>
+                                }
+                            </span>
+                        </div>
+                    }
+                }
+            }
+        </section>
+
+        @if (today.Count > 0)
+        {
+            <section class="dash-panel">
+            <h2>บิลวันนี้</h2>
+            @{
+                foreach (Bill bill in today)
+                {
+                    string kind = "อาลาคาร์ต";
+                    if (bill.BillType == "Buffet")
+                    {
+                        kind = "บุฟเฟต์";
+                    }
+                    string note = "";
+                    if (bill.TaxName != null && bill.TaxName != "")
+                    {
+                        note = bill.TaxName;
+                    }
+                    <div class="dash-row">
+                        <span class="dash-row__no">@bill.TableId</span>
+                        <span class="dash-row__main">
+                            <b>@kind</b>
+                            <small>@bill.ClosedOn.ToString("HH:mm") · ผู้ใหญ่ @bill.Adults · เด็ก @bill.Children</small>
+                            @if (note != "")
+                            {
+                                <small>@note</small>
+                            }
+                        </span>
+                        <span class="dash-row__money">@bill.Total.ToString("N0")</span>
+                    </div>
+                    <form method="post" action="/Manager/CancelBill" class="dash-cancel">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="openId" value="@bill.OpenId" />
+                        <input name="why" class="field-line" placeholder="เหตุผลที่ยกเลิก" />
+                        <button type="submit" class="btn btn--row btn--danger">ยกเลิกบิล</button>
+                    </form>
+                }
+            }
+            </section>
+        }
+    </div>
+
+    @if (top.Count > 0)
+    {
+        <section class="dash-panel dash-top">
+        <h2>เมนูขายดีวันนี้</h2>
+        @{
+            int rankNo = 0;
+            foreach (DishCount dish in top)
+            {
+                rankNo = rankNo + 1;
+                <div class="dash-row">
+                    <span class="dash-row__no">@rankNo</span>
+                    <span class="dash-row__main"><b>@dish.NameTh</b></span>
+                    <span class="dash-row__money">@dish.Qty</span>
+                </div>
+            }
+        }
+        </section>
+    }
+</div>

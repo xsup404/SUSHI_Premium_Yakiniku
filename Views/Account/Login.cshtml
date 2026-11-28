@@ -1,0 +1,43 @@
+@*
+    ฟอร์มเข้าสู่ระบบ
+    รหัสทดลองของแต่ละบทบาทอยู่ใต้ฟอร์ม ผ่านแล้วจะถูกส่งไปหน้าของบทบาทนั้น
+*@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "เข้าสู่ระบบ";
+}
+<div class="login-split">
+    <div class="login-split__visual">
+        <img src="https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=2000&q=80" alt="" />
+    </div>
+    <div class="login-split__form">
+        <div class="w-full max-w-[320px]">
+            <a asp-controller="Home" asp-action="Index" class="link-quiet inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                กลับหน้าแรก
+            </a>
+            <p class="font-display text-[11px] tracking-[0.55em] text-champagne/80 mt-10">SUSHI PREMIUM</p>
+            <h1 class="font-display font-light text-[3.25rem] leading-[1.05] mt-6 text-pearl">เข้าสู่ระบบ</h1>
+            <span class="block w-10 h-px bg-champagne/70 mt-7 mb-2"></span>
+            @if (ViewBag.Error is string err)
+            {
+                <p class="mt-8 text-sm text-crimson">@err</p>
+            }
+            <form method="post" asp-action="Login" class="mt-12 space-y-10">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">บัญชี / อีเมล
+                    <input asp-for="Username" class="field-line" autocomplete="username" />
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">รหัสผ่าน
+                    <input asp-for="Password" type="password" class="field-line" autocomplete="current-password" />
+                </label>
+                <button type="submit" class="btn-enter">เข้าสู่ระบบ</button>
+            </form>
+            <p class="mt-8 text-xs text-pearl/40">พนักงาน: staff, cashier, kitchen, manager, accountant, admin รหัสผ่าน 1234</p>
+            <p class="mt-6 text-sm text-pearl/35">
+                ยังไม่มีบัญชี
+                <a asp-controller="Account" asp-action="Register" class="link-quiet ml-1">สมัครสมาชิก</a>
+            </p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,176 @@
+@*
+    โต๊ะทั้งร้านของผู้จัดการ
+    ต่อเวลาบุฟเฟต์ได้ หรือกดรับเรื่องที่ลูกค้าเรียกพนักงาน ปุ่มนี้ไม่ได้ปิดบิล
+*@
+@model List<ShopTable>
+@{
+    ViewData["Title"] = "โต๊ะ";
+    List<OpenTable> opens = ViewBag.Opens;
+    List<Buffet> buffets = ViewBag.Buffets;
+    List<CallStaff> calls = ViewBag.Calls;
+    int busy = 0;
+    int empty = 0;
+    foreach (ShopTable table in Model)
+    {
+        if (table.OpenId == null)
+        {
+            empty = empty + 1;
+        }
+        else
+        {
+            busy = busy + 1;
+        }
+    }
+}
+
+<div class="max-w-5xl mx-auto px-5 pb-16 pt-8">
+    <header class="admin-head">
+        <div>
+            <p>ผู้จัดการ</p>
+            <h1>จัดการโต๊ะ</h1>
+        </div>
+    </header>
+    <partial name="_Nav" />
+
+    @if (TempData["Done"] != null)
+    {
+        <p class="bill-done">@TempData["Done"]</p>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <p class="mt-4 text-sm text-crimson">@TempData["Error"]</p>
+    }
+
+    <div class="dash-stats dash-stats--two">
+        <article class="dash-stat">
+            <p>กำลังใช้งาน</p>
+            <strong>@busy</strong>
+            <span>โต๊ะ</span>
+        </article>
+        <article class="dash-stat">
+            <p>ว่าง</p>
+            <strong>@empty</strong>
+            <span>จาก @Model.Count โต๊ะ</span>
+        </article>
+    </div>
+
+    <section class="acct-section">
+        <div class="member-panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>โต๊ะ</th>
+                        <th>สถานะ</th>
+                        <th>เปิดเมื่อ</th>
+                        <th>เวลา</th>
+                        <th>ปัญหา</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (ShopTable table in Model)
+                    {
+                        if (table.OpenId == null)
+                        {
+                            <tr>
+                                <td class="member-code">@table.Id</td>
+                                <td>ว่าง</td>
+                                <td class="member-muted">-</td>
+                                <td class="member-muted">-</td>
+                                <td class="member-muted">-</td>
+                                <td></td>
+                            </tr>
+                        }
+                        else
+                        {
+                            OpenTable open = new OpenTable();
+                            foreach (OpenTable item in opens)
+                            {
+                                if (item.Id == table.OpenId)
+                                {
+                                    open = item;
+                                }
+                            }
+                            string kind = "อาลาคาร์ต";
+                            string timeText = "ไม่จำกัดเวลา";
+                            if (open.SitType == "Buffet")
+                            {
+                                kind = "บุฟเฟต์";
+                                int limit = open.SitMinutes + open.MoreMinutes;
+                                DateTime end = open.StartedAt.AddMinutes(limit);
+                                int minutesLeft = (int)(end - DateTime.Now).TotalMinutes;
+                                timeText = "เหลือ " + minutesLeft + " นาที";
+                                if (minutesLeft < 0)
+                                {
+                                    timeText = "เกิน " + (0 - minutesLeft) + " นาที";
+                                }
+                                foreach (Buffet buffet in buffets)
+                                {
+                                    if (open.BuffetPrice != null && buffet.Price == open.BuffetPrice.Value)
+                                    {
+                                        kind = buffet.NameTh;
+                                    }
+                                }
+                            }
+                            string problem = "";
+                            if (open.AskBill == true)
+                            {
+                                problem = "เรียกเก็บบิล";
+                            }
+                            foreach (CallStaff call in calls)
+                            {
+                                if (call.TableId == table.Id && call.Done == false)
+                                {
+                                    if (problem == "")
+                                    {
+                                        problem = call.MessageTh;
+                                    }
+                                    else
+                                    {
+                                        problem = problem + " · " + call.MessageTh;
+                                    }
+                                }
+                            }
+                            if (timeText.StartsWith("เกิน") == true)
+                            {
+                                if (problem == "")
+                                {
+                                    problem = "บุฟเฟต์หมดเวลา";
+                                }
+                            }
+                            <tr>
+                                <td class="member-code">@table.Id</td>
+                                <td>@kind · @open.Adults+@open.Children คน</td>
+                                <td class="member-muted">@open.StartedAt.ToString("HH:mm")</td>
+                                <td>@timeText</td>
+                                <td>@problem</td>
+                                <td>
+                                    <div class="staff-acts">
+                                        @if (open.SitType == "Buffet")
+                                        {
+                                            <form method="post" action="/Manager/MoreTime">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="openId" value="@open.Id" />
+                                                <input type="hidden" name="back" value="tables" />
+                                                <button type="submit" class="btn btn--row">ต่อเวลา</button>
+                                            </form>
+                                        }
+                                        @if (problem != "")
+                                        {
+                                            @* รับเรื่องแล้วปิดธงเรียกบิลและการเรียกพนักงาน *@
+                                            <form method="post" action="/Manager/ClearTable">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="tableId" value="@table.Id" />
+                                                <button type="submit" class="btn btn--row">รับเรื่อง</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

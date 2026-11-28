@@ -1,0 +1,74 @@
+@* ลูกค้าสมัครสมาชิกเอง กรอกแล้วระบบจะพาเข้าสู่ระบบให้ *@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "สมัครสมาชิก";
+}
+<div class="login-split">
+    <div class="login-split__visual">
+        <img src="https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=2000&q=80" alt="" />
+    </div>
+    <div class="login-split__form">
+        <div class="register-card">
+            <a asp-controller="Home" asp-action="Index" class="link-quiet inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                กลับหน้าแรก
+            </a>
+            <p class="font-display text-[11px] tracking-[0.55em] text-champagne/80 mt-6">SUSHI PREMIUM</p>
+            <h1 class="register-card__title">สมัครสมาชิก</h1>
+            <span class="block w-10 h-px bg-champagne/70 mt-4"></span>
+            @if (ViewBag.Error is string err)
+            {
+                <p class="mt-4 text-sm text-crimson">@err</p>
+            }
+            <form method="post" asp-action="Register" class="register-form">
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">ชื่อ-นามสกุล
+                    <input asp-for="NameTh" class="field-line" autocomplete="name" />
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">โทรหรืออีเมล
+                    <input asp-for="Contact" class="field-line" autocomplete="username" />
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">เพศ
+                    <select asp-for="Gender" class="field-line">
+                        <option value="">เลือกเพศ</option>
+                        <option value="ชาย">ชาย</option>
+                        <option value="หญิง">หญิง</option>
+                        <option value="ไม่ระบุ">ไม่ระบุ</option>
+                    </select>
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">เดือนเกิด
+                    <select asp-for="BirthMonth" class="field-line">
+                        <option value="0">เลือกเดือน</option>
+                        @for (var i = 1; i <= 12; i++)
+                        {
+                            <option value="@i">@RegisterViewModel.MonthNames[i]</option>
+                        }
+                    </select>
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">รหัสผ่าน
+                    <input asp-for="Password" type="password" class="field-line" autocomplete="new-password" />
+                </label>
+                <label class="block text-[10px] tracking-[0.28em] uppercase text-pearl/35">ยืนยัน
+                    <input asp-for="ConfirmPassword" type="password" class="field-line" autocomplete="new-password" />
+                </label>
+                <label class="register-form__full flex items-start gap-3 text-xs text-pearl/50 leading-relaxed">
+                    <input asp-for="AcceptedTerms" required class="mt-0.5 accent-[#D4AF37] shrink-0" />
+                    <span>ยอมรับเงื่อนไขการใช้บริการ นโยบายของแถมในใบเสร็จ เซอร์วิสชาร์จ 10% และ VAT 7%</span>
+                </label>
+                <button type="submit" class="btn-enter register-form__full">สมัครสมาชิก</button>
+            </form>
+            <p class="mt-6 text-sm text-pearl/35">
+                มีบัญชีแล้ว
+                <a asp-controller="Account" asp-action="Login" class="link-quiet ml-1">เข้าสู่ระบบ</a>
+            </p>
+        </div>
+    </div>
+</div>
+@if (ViewBag.Registered is true)
+{
+    <div class="register-popup" role="dialog" aria-modal="true" aria-labelledby="register-done-title">
+        <div class="register-popup__card">
+            <h2 id="register-done-title" class="register-popup__title">สมัครสมาชิกสำเร็จ</h2>
+            <a asp-controller="Account" asp-action="Login" class="btn-enter">รับทราบ</a>
+        </div>
+    </div>
+}
